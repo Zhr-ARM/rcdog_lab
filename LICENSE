@@ -1,0 +1,24 @@
+RCDog Lab — component license index
+===================================
+
+This repository collects separately attributed components. This index does not
+replace their original licenses or grant rights to third-party material beyond
+the accompanying license files and source notices.
+
+* JEPLO and its modifications: see JEPLO/LICENSE (GNU GPL version 3) and
+  individual source notices.
+* Customized RSL-RL: see JEPLO/training/rsl_rl/LICENSE (BSD-3-Clause).
+* LeJEPA: see JEPLO/training/lejepa/LICENSE
+  (Creative Commons Attribution-NonCommercial 4.0 International).
+  Its upstream pyproject metadata said MIT while the supplied LICENSE said
+  CC-BY-NC-4.0. This distribution preserves the LICENSE and corrects the metadata.
+* Isaac Lab-derived source: retain the BSD-3-Clause notices in each file and
+  see LICENSES/IsaacLab-BSD-3-Clause.txt.
+* ROS 2 packages under rc_dog2027/src currently declare Proprietary in their
+  package.xml files. An open license for the author's own ROS 2 code must be
+  selected before the public release; no third-party license is changed here.
+* Robot CAD/mesh and scene resources retain their source attribution. They
+  are not automatically relicensed by a top-level code license.
+
+See THIRD_PARTY_NOTICES.md and docs/SOURCES.md for provenance. In particular,
+this is not an all-MIT or unrestricted-commercial-use distribution.

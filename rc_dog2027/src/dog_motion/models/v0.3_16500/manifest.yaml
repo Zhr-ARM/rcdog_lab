@@ -1,0 +1,313 @@
+# Fixed example model pair from v0.3/model_16500.pt; this is not a latest-model selector.
+schema_version: 1
+release_id: v0.3_16500
+description: v0.3 配套 RCDog CTS 学生策略与 ODIN1 感知估计器，两个模型属于同一 checkpoint。
+provenance:
+  run_name: v0.3
+  checkpoint: model_16500.pt
+  checkpoint_iteration: 16500
+  completed_iterations: 16501
+  checkpoint_sha256: 44dcbfe81551b85932df9d7c67ee5f6e11d5f17cdce9a0c592fba2443d5acf2a
+  frozen_at_utc: '2026-10-30T15:02:46.741313+00:00'
+artifacts:
+  policy:
+    path: policy.onnx
+    sha256: 4c3fd703f179d1de0b909df1e8dbb33e4250031c6543c71dd96a059f97680185
+    size_bytes: 5697512
+    inputs:
+    - name: proprio_hist
+      dtype: float32
+      shape:
+      - 1
+      - 450
+    - name: high_feat
+      dtype: float32
+      shape:
+      - 1
+      - 512
+    outputs:
+    - name: actions
+      dtype: float32
+      shape:
+      - 1
+      - 12
+  sensor_estimator:
+    path: sensor_estimator.onnx
+    sha256: 71287f93c6ff2ca88ea33b0f615ef58241028b4baceee29b6fb8626cd5b42896
+    size_bytes: 8594687
+    inputs:
+    - name: prop_hist
+      dtype: float32
+      shape:
+      - 1
+      - 450
+    - name: depth_stack
+      dtype: float32
+      shape:
+      - 1
+      - 2
+      - 25
+      - 60
+    - name: hidden_in
+      dtype: float32
+      shape:
+      - 1
+      - 512
+    outputs:
+    - name: feature
+      dtype: float32
+      shape:
+      - 1
+      - 512
+    - name: hidden_out
+      dtype: float32
+      shape:
+      - 1
+      - 512
+    - name: depth_latent
+      dtype: float32
+      shape:
+      - 1
+      - 64
+    - name: prop_hist_latent
+      dtype: float32
+      shape:
+      - 1
+      - 32
+control:
+  gain_space: joint_output
+  joint_names:
+  - fl_hip_joint
+  - fr_hip_joint
+  - rl_hip_joint
+  - rr_hip_joint
+  - fl_thigh_joint
+  - fr_thigh_joint
+  - rl_thigh_joint
+  - rr_thigh_joint
+  - fl_calf_joint
+  - fr_calf_joint
+  - rl_calf_joint
+  - rr_calf_joint
+  default_joint_positions:
+  - 0.0
+  - 0.0
+  - 0.0
+  - 0.0
+  - -2.11744715
+  - -2.11744715
+  - -2.11744715
+  - -2.11744715
+  - 1.45661824
+  - 1.45661824
+  - 1.45661824
+  - 1.45661824
+  kp:
+  - 30.0
+  - 30.0
+  - 30.0
+  - 30.0
+  - 30.0
+  - 30.0
+  - 30.0
+  - 30.0
+  - 30.0
+  - 30.0
+  - 30.0
+  - 30.0
+  kd:
+  - 1.0
+  - 1.0
+  - 1.0
+  - 1.0
+  - 1.0
+  - 1.0
+  - 1.0
+  - 1.0
+  - 1.0
+  - 1.0
+  - 1.0
+  - 1.0
+  effort_limits:
+  - 19.94
+  - 19.94
+  - 19.94
+  - 19.94
+  - 19.94
+  - 19.94
+  - 19.94
+  - 19.94
+  - 61.0
+  - 61.0
+  - 61.0
+  - 61.0
+  velocity_limits:
+  - 24.18
+  - 24.18
+  - 24.18
+  - 24.18
+  - 24.18
+  - 24.18
+  - 24.18
+  - 24.18
+  - 7.745
+  - 7.745
+  - 7.745
+  - 7.745
+  armature:
+  - 0.0015
+  - 0.0015
+  - 0.0015
+  - 0.0015
+  - 0.0015
+  - 0.0015
+  - 0.0015
+  - 0.0015
+  - 0.016
+  - 0.016
+  - 0.016
+  - 0.016
+  hard_lower:
+  - -0.7
+  - -0.7
+  - -0.7
+  - -0.7
+  - -3.35
+  - -3.35
+  - -3.35
+  - -3.35
+  - 0.0
+  - 0.0
+  - 0.0
+  - 0.0
+  hard_upper:
+  - 0.7
+  - 0.7
+  - 0.7
+  - 0.7
+  - 0.35
+  - 0.35
+  - 0.35
+  - 0.35
+  - 2.119891171751895
+  - 2.119891171751895
+  - 2.119891171751915
+  - 2.119891171751915
+  action_scale: 0.25
+  action_target_clip:
+  - -100.0
+  - 100.0
+  joint_target_limit_factor: 0.9
+  joint_target_velocity_limits:
+  - 12.0
+  - 12.0
+  - 12.0
+  - 12.0
+  - 12.0
+  - 12.0
+  - 12.0
+  - 12.0
+  - 6.0
+  - 6.0
+  - 6.0
+  - 6.0
+  physics_period_s: 0.005
+  policy_period_s: 0.02
+  policy_rate_hz: 50.0
+  pd_rate_hz: 200.0
+  estimator_update_policy_steps: 5
+  estimator_rate_hz: 10.0
+  raw_action_clip: null
+  previous_action_semantics: raw_previous_policy_output_before_scale_or_position_limits
+  target_limiter_reset: measured_joint_positions_clamped_to_target_envelope
+  target_limiter_update: every_physics_step
+  hip_action_scale: 0.125
+observations:
+  proprio_dim: 45
+  history_length: 10
+  history_dim: 450
+  history_order: newest_first
+  reset_history_value: 0.0
+  reset_previous_action_value: 0.0
+  empirical_normalization: false
+  fields:
+  - name: angular_velocity
+    offset: 0
+    size: 3
+    scale: 0.25
+  - name: projected_gravity
+    offset: 3
+    size: 3
+    scale: 1.0
+  - name: linear_command_xy
+    offset: 6
+    size: 2
+    scale: 2.0
+  - name: angular_command_z
+    offset: 8
+    size: 1
+    scale: 0.25
+  - name: joint_position_minus_default
+    offset: 9
+    size: 12
+    scale: 1.0
+  - name: joint_velocity
+    offset: 21
+    size: 12
+    scale: 0.05
+  - name: previous_raw_action
+    offset: 33
+    size: 12
+    scale: 0.1
+sensor:
+  hardware_model: ODIN1
+  legacy_training_field_name: mid360
+  frame_axes:
+    x: forward
+    y: left
+    z: up
+  position_in_base_m:
+  - 0.1993
+  - 0.0055
+  - 0.1135
+  quaternion_wxyz_in_base:
+  - 1.0
+  - 0.0
+  - 0.0
+  - 0.0
+  rows: 25
+  cols: 60
+  azimuth_deg:
+  - -60.0
+  - 60.0
+  elevation_deg:
+  - -45.0
+  - 45.0
+  min_range_m: 0.2
+  policy_max_range_m: 2.0
+  capture_rate_hz: 15.0
+  depth_stack: 2
+  depth_delay_steps: 1
+  depth_update_policy_steps: 5
+  depth_buffer_length: 3
+  depth_buffer_order: oldest_first
+  network_depth_buffer_indices:
+  - 0
+  - 1
+  reset_depth_value: 1.0
+  normalized_depth_formula: min(euclidean_range_m,2.0)/2.0; invalid_or_missing=1.0
+  internal_onnx_padding: true
+  hidden_dim: 512
+  reset_hidden_value: 0.0
+  reset_feature_value: 0.0
+  feature_hold_between_estimator_updates: true
+  fresh_scan_noise_std_m: 0.005
+  frame_drop_probability: 0.0
+  additional_latency_range_s:
+  - 0.0
+  - 0.0
+reset:
+  policy_hidden_and_feature: zero
+  proprio_history_and_previous_action: zero
+  depth_buffer: one
+  joint_target_limiter: current_measured_q_clamped

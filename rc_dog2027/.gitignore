@@ -1,0 +1,59 @@
+# 仓库根目录使用 rc_dog2027；默认只收录源码树和必要的仓库说明。
+/*
+!/.gitignore
+!/ReadMe.md
+!/src/
+
+# colcon / CMake 生成物，包括误放进 src 的构建目录。
+**/build/
+**/install/
+**/log/
+**/logs/
+**/CMakeFiles/
+CMakeCache.txt
+cmake_install.cmake
+compile_commands.json
+CTestTestfile.cmake
+*.o
+*.obj
+*.a
+*.so
+*.so.*
+*.dylib
+*.dll
+*.exe
+
+# 解释器、依赖环境和编辑器缓存。
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.cache/
+.venv/
+venv/
+node_modules/
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+
+# 推理权重和训练检查点独立保存；模型说明、版本清单和配置仍可收录。
+*.onnx
+*.pt
+*.pth
+*.ckpt
+*.engine
+*.plan
+
+# 传感器录包、训练运行记录和临时输出。
+*.bag
+*.db3
+*.db3-*
+*.mcap
+*.tfevents.*
+*.log
+core.[0-9]*
+
+# URDF、MJCF、STL、配置、启动文件和源码均属于可重建工程的必要内容，不忽略。

@@ -1,0 +1,8 @@
+<?xml version="1.0"?>
+<library path="sim_hardware">
+  <class name="sim_controller/MujocoSystem"
+         type="sim_controller::MujocoSystem"
+         base_class_type="hardware_interface::SystemInterface">
+    <description>MuJoCo hardware adapter with absolute URDF joint coordinates.</description>
+  </class>
+</library>

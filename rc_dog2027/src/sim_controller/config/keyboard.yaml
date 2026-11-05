@@ -1,0 +1,13 @@
+sim_controller:
+  ros__parameters:
+    keyboard:
+      enabled: true
+      # 速度上限乘以档位；默认 50% 档为 0.6 / 0.6 m/s、1 rad/s。
+      max_vx: 1.2
+      max_vy: 1.2
+      max_wz: 2.0
+      initial_gear: 0.5
+      # 与 sim2sim 相同的命令斜坡，使用仿真 dt，不代表实际机身加速度上限。
+      linear_acceleration: 1.5
+      angular_acceleration: 3.0
+      gui_timeout: 0.25

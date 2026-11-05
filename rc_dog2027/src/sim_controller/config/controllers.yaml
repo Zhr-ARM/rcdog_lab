@@ -1,0 +1,32 @@
+# 仿真后端的 ControllerManager 配置；公共控制器由 dog_control 的 launch 加载。
+controller_manager:
+  ros__parameters:
+    update_rate: 500
+    use_sim_time: true
+    joint_state_broadcaster:
+      type: joint_state_broadcaster/JointStateBroadcaster
+    joint_command_controller:
+      type: dog_control/JointCommandController
+
+joint_command_controller:
+  ros__parameters:
+    # 位置、P、D、前馈四个数组均使用这一完整顺序和 URDF 关节侧单位。
+    joints:
+      - fl_hip_joint
+      - fl_thigh_joint
+      - fl_calf_joint
+      - fr_hip_joint
+      - fr_thigh_joint
+      - fr_calf_joint
+      - rl_hip_joint
+      - rl_thigh_joint
+      - rl_calf_joint
+      - rr_hip_joint
+      - rr_thigh_joint
+      - rr_calf_joint
+    state_publish_rate: 100.0
+    use_sim_time: true
+
+joint_state_broadcaster:
+  ros__parameters:
+    use_sim_time: true

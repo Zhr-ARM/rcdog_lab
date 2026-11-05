@@ -1,0 +1,37 @@
+sim_controller:
+  ros__parameters:
+    sensors:
+      imu:
+        enabled: true
+        rate: 100.0
+        frame_id: base_link
+        orientation_sensor: imu_orientation
+        gyro_sensor: imu_gyro
+        accelerometer_sensor: imu_accelerometer
+      lidar:
+        enabled: true
+        rate: 15.0
+        frame_id: odin1
+        site: odin1
+        rows: 25
+        columns: 60
+        rays_per_cell: 4
+        elevation_deg: [-45.0, 45.0]
+        azimuth_deg: [-60.0, 60.0]
+        range_min: 0.2
+        cast_range: 6.0
+        # 只看地图物理几何，排除机器人 group 1/4，无自身遮挡。
+        geom_groups: [0, 3]
+        noise:
+          enabled: true
+          # 训练配置值；均为观测增强参数，不是实测硬件噪声标定。
+          std: 0.005
+          # 默认路径由 launch 从 description 包定位，可通过参数覆盖。
+          spatial_profile: ""
+          missing_strength: 0.25
+          missing_probability_cap: 0.05
+          correlated_block_size: 2
+          # 时间增强默认关闭；可配置丢帧/延迟压力实验，不冒充实测延迟。
+          frame_drop_probability: 0.0
+          latency_range: [0.0, 0.0]
+          seed: 0

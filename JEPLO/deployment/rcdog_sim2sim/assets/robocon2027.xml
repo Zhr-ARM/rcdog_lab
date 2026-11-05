@@ -1,0 +1,1564 @@
+<mujoco model="playground">
+  <compiler angle="radian" coordinate="local" />
+  <default>
+  <default class="tire_segment">
+    <geom type="mesh" mesh="rcdog_tire_segment" rgba="0.04 0.04 0.04 1"
+          friction="0.8 0.1 0.1" group="3"/>
+  </default>
+</default>
+  <option gravity="0 0 -9.81" integrator="RK4" />
+  <!-- 只调整默认相机的观察范围，不缩放场地或改变碰撞几何。 -->
+  <statistic center="0 0 0" extent="20" />
+  <visual>
+    <headlight diffuse="0.6 0.6 0.6" ambient="0.3 0.3 0.3" specular="0 0 0" />
+    <rgba haze="0.15 0.25 0.35 1" />
+    <!-- 使用更高的俯视角，方便在原生界面的两侧面板之间观察完整赛场。 -->
+    <global azimuth="-130" elevation="-45" />
+    <map fogstart="15.565" fogend="50.94" />
+  </visual>
+  <asset>
+    <texture name="skybox" type="skybox" builtin="gradient" rgb1="0.30 0.50 0.72" rgb2="0.015 0.035 0.09" width="512" height="3072" />
+    <texture name="terrain_checker" type="2d" builtin="checker" mark="edge" rgb1="0.08 0.20 0.38" rgb2="0.24 0.50 0.78" markrgb="0.86 0.93 1.0" width="300" height="300" />
+    <material name="terrain_material" texture="terrain_checker" texuniform="true" texrepeat="5 5" reflectance="0.15" />
+    <mesh name="rcdog_tire_segment" vertex="0.27466875045642242 -0.013493610440039955 0.082500000000000004 0.27048716771856574 -0.013288182453078671 0.11407138317011992 0.25857902757069234 -0.012703173041000333 0.14083630944789016 0.24075723640275676 -0.011827644583670343 0.15872006143218118 0.21973500036513793 -0.010794888352031963 0.16500000000000001 0.19871276432751914 -0.0097621321203935837 0.15872006143218118 0.18089097315958355 -0.0088866036630635935 0.14083630944789016 0.16898283301171016 -0.0083015942509852576 0.11407138317011992 0.16480125027385345 -0.0080961662640239729 0.082500000000000018 0.16898283301171016 -0.0083015942509852576 0.050928616829880112 0.18089097315958355 -0.0088866036630635935 0.024163690552109835 0.19871276432751908 -0.009762132120393582 0.0062799385678188628 0.21973500036513793 -0.010794888352031963 0 0.24075723640275676 -0.011827644583670343 0.0062799385678188532 0.25857902757069229 -0.012703173041000331 0.024163690552109818 0.27048716771856568 -0.013288182453078667 0.050928616829880043 0.27466875045642242 0.013493610440039955 0.082500000000000004 0.27048716771856574 0.013288182453078671 0.11407138317011992 0.25857902757069234 0.012703173041000333 0.14083630944789016 0.24075723640275676 0.011827644583670343 0.15872006143218118 0.21973500036513793 0.010794888352031963 0.16500000000000001 0.19871276432751914 0.0097621321203935837 0.15872006143218118 0.18089097315958355 0.0088866036630635935 0.14083630944789016 0.16898283301171016 0.0083015942509852576 0.11407138317011992 0.16480125027385345 0.0080961662640239729 0.082500000000000018 0.16898283301171016 0.0083015942509852576 0.050928616829880112 0.18089097315958355 0.0088866036630635935 0.024163690552109835 0.19871276432751908 0.009762132120393582 0.0062799385678188628 0.21973500036513793 0.010794888352031963 0 0.24075723640275676 0.011827644583670343 0.0062799385678188532 0.25857902757069229 0.012703173041000331 0.024163690552109818 0.27048716771856568 0.013288182453078667 0.050928616829880043" face="0 15 31 31 16 0 12 11 28 28 11 27 28 13 12 29 13 28 5 15 0 8 9 5 5 11 12 0 1 5 12 13 5 5 7 8 14 15 5 5 3 4 10 11 5 5 9 10 5 1 2 5 13 14 6 7 5 2 3 5 25 9 8 8 24 25 14 13 30 30 13 29 30 15 14 30 31 15 17 1 0 0 16 17 2 1 17 17 18 2 4 3 19 19 20 4 19 3 2 2 18 19 8 7 23 23 24 8 23 7 6 6 22 23 21 5 4 4 20 21 6 5 21 21 22 6 20 19 26 26 28 27 16 31 26 26 30 29 26 21 20 29 28 26 26 17 16 24 23 26 26 25 24 31 30 26 18 17 26 26 19 18 26 23 22 22 21 26 26 11 10 27 11 26 10 9 26 9 25 26" />
+    <mesh name="ramp_10_mesh" vertex="-0.4945 -0.4 0 0.4945 -0.4 0 0.4945 -0.4 0.36 -0.4945 0.4 0 0.4945 0.4 0 0.4945 0.4 0.36" face="0 4 1 0 3 4 0 1 2 3 5 4 1 5 2 1 4 5 0 2 5 0 5 3" />
+  </asset>
+    <worldbody>
+    <light pos="0 0 8" directional="true" dir="0 0 -1" />
+    <!-- 场地外背景：原来的棋盘草地，下沉 1mm 避免与黄色赛场 z-fighting -->
+<geom name="ground" type="plane" size="0 0 0.05" pos="0 0 -0.001"
+      material="terrain_material" contype="1" conaffinity="1" />
+
+<!-- 黄色赛场：14m × 6m（x: -7~+7, y: -3~+3），顶面 z=0 与原来完全一致 -->
+<geom name="arena" type="box" size="7 3 0.05" pos="0 0 -0.05"
+      rgba="1.0 0.9 0.1 1" friction="0.8 0.1 0.1" contype="1" conaffinity="1" />
+
+    <!-- ================= 启动区 1：中心 (0,0)，800×800mm ================= -->
+<!-- 黄色填充 -->
+<geom name="start_zone_1_fill" type="box" pos="0 0 0.002" size="0.4 0.4 0.001"
+      rgba="1.0 0.9 0.1 1" contype="0" conaffinity="0"/>
+<!-- 红色虚线边框（每边 3 段，共 12 段） -->
+<geom name="start_zone_1_edge_top_0"   type="box" pos="-0.32  0.40 0.003" size="0.08 0.01 0.002" rgba="1 0 0 1" contype="0" conaffinity="0"/>
+<geom name="start_zone_1_edge_top_1"   type="box" pos=" 0.00  0.40 0.003" size="0.08 0.01 0.002" rgba="1 0 0 1" contype="0" conaffinity="0"/>
+<geom name="start_zone_1_edge_top_2"   type="box" pos=" 0.32  0.40 0.003" size="0.08 0.01 0.002" rgba="1 0 0 1" contype="0" conaffinity="0"/>
+<geom name="start_zone_1_edge_bot_0"   type="box" pos="-0.32 -0.40 0.003" size="0.08 0.01 0.002" rgba="1 0 0 1" contype="0" conaffinity="0"/>
+<geom name="start_zone_1_edge_bot_1"   type="box" pos=" 0.00 -0.40 0.003" size="0.08 0.01 0.002" rgba="1 0 0 1" contype="0" conaffinity="0"/>
+<geom name="start_zone_1_edge_bot_2"   type="box" pos=" 0.32 -0.40 0.003" size="0.08 0.01 0.002" rgba="1 0 0 1" contype="0" conaffinity="0"/>
+<geom name="start_zone_1_edge_right_0" type="box" pos=" 0.40 -0.32 0.003" size="0.01 0.08 0.002" rgba="1 0 0 1" contype="0" conaffinity="0"/>
+<geom name="start_zone_1_edge_right_1" type="box" pos=" 0.40  0.00 0.003" size="0.01 0.08 0.002" rgba="1 0 0 1" contype="0" conaffinity="0"/>
+<geom name="start_zone_1_edge_right_2" type="box" pos=" 0.40  0.32 0.003" size="0.01 0.08 0.002" rgba="1 0 0 1" contype="0" conaffinity="0"/>
+<geom name="start_zone_1_edge_left_0"  type="box" pos="-0.40 -0.32 0.003" size="0.01 0.08 0.002" rgba="1 0 0 1" contype="0" conaffinity="0"/>
+<geom name="start_zone_1_edge_left_1"  type="box" pos="-0.40  0.00 0.003" size="0.01 0.08 0.002" rgba="1 0 0 1" contype="0" conaffinity="0"/>
+<geom name="start_zone_1_edge_left_2"  type="box" pos="-0.40  0.32 0.003" size="0.01 0.08 0.002" rgba="1 0 0 1" contype="0" conaffinity="0"/>
+
+<!-- ================= 启动区 2：中心 (-6.2,-2)，平台顶 z=0.36，800×800mm ================= -->
+<!-- 黄色填充（贴在 platform_09 顶面上方 2mm） -->
+<geom name="start_zone_2_fill" type="box" pos="-6.20 -2.00 0.362" size="0.4 0.4 0.001"
+      rgba="1.0 0.9 0.1 1" contype="0" conaffinity="0"/>
+<!-- 红色虚线边框（每边 3 段，共 12 段） -->
+<geom name="start_zone_2_edge_top_0"   type="box" pos="-6.52 -1.60 0.363" size="0.08 0.01 0.002" rgba="1 0 0 1" contype="0" conaffinity="0"/>
+<geom name="start_zone_2_edge_top_1"   type="box" pos="-6.20 -1.60 0.363" size="0.08 0.01 0.002" rgba="1 0 0 1" contype="0" conaffinity="0"/>
+<geom name="start_zone_2_edge_top_2"   type="box" pos="-5.88 -1.60 0.363" size="0.08 0.01 0.002" rgba="1 0 0 1" contype="0" conaffinity="0"/>
+<geom name="start_zone_2_edge_bot_0"   type="box" pos="-6.52 -2.40 0.363" size="0.08 0.01 0.002" rgba="1 0 0 1" contype="0" conaffinity="0"/>
+<geom name="start_zone_2_edge_bot_1"   type="box" pos="-6.20 -2.40 0.363" size="0.08 0.01 0.002" rgba="1 0 0 1" contype="0" conaffinity="0"/>
+<geom name="start_zone_2_edge_bot_2"   type="box" pos="-5.88 -2.40 0.363" size="0.08 0.01 0.002" rgba="1 0 0 1" contype="0" conaffinity="0"/>
+<geom name="start_zone_2_edge_right_0" type="box" pos="-5.80 -2.32 0.363" size="0.01 0.08 0.002" rgba="1 0 0 1" contype="0" conaffinity="0"/>
+<geom name="start_zone_2_edge_right_1" type="box" pos="-5.80 -2.00 0.363" size="0.01 0.08 0.002" rgba="1 0 0 1" contype="0" conaffinity="0"/>
+<geom name="start_zone_2_edge_right_2" type="box" pos="-5.80 -1.68 0.363" size="0.01 0.08 0.002" rgba="1 0 0 1" contype="0" conaffinity="0"/>
+<geom name="start_zone_2_edge_left_0"  type="box" pos="-6.60 -2.32 0.363" size="0.01 0.08 0.002" rgba="1 0 0 1" contype="0" conaffinity="0"/>
+<geom name="start_zone_2_edge_left_1"  type="box" pos="-6.60 -2.00 0.363" size="0.01 0.08 0.002" rgba="1 0 0 1" contype="0" conaffinity="0"/>
+<geom name="start_zone_2_edge_left_2"  type="box" pos="-6.60 -1.68 0.363" size="0.01 0.08 0.002" rgba="1 0 0 1" contype="0" conaffinity="0"/>
+    <geom name="high_wall_00" type="box" size="0.4 0.04 0.15" rgba="0.2 0.5 0.2 1" friction="0.8 0.1 0.1" pos="1.2 2 0.15" euler="0 0 1.5708" />
+    <!-- ===== 梅花桩阵：200x200x100 方块，交错排列，两侧 800x800x100 平台 ===== -->
+    <!-- 左平台 -->
+    <geom name="platform_03" type="box" size="0.4 0.4 0.05" rgba="0.2 0.5 0.2 1" friction="0.8 0.1 0.1" pos="3.225 2 0.05" />
+    <!-- 右平台 -->
+    <geom name="platform_02" type="box" size="0.4 0.4 0.05" rgba="0.2 0.5 0.2 1" friction="0.8 0.1 0.1" pos="5.925 2 0.05" />
+    <!-- 第一排（y=1.9）：靠近左平台距离 400mm，靠近右平台距离 100mm -->
+    <geom name="stepping_stones_01_00" type="box" size="0.1 0.1 0.05" rgba="0.2 0.5 0.2 1" friction="0.8 0.1 0.1" pos="3.825 2.2 0.05" />
+    <geom name="stepping_stones_01_01" type="box" size="0.1 0.1 0.05" rgba="0.2 0.5 0.2 1" friction="0.8 0.1 0.1" pos="4.425 2.2 0.05" />
+    <geom name="stepping_stones_01_02" type="box" size="0.1 0.1 0.05" rgba="0.2 0.5 0.2 1" friction="0.8 0.1 0.1" pos="5.025 2.2 0.05" />
+
+    <!-- 第二排（y=2.3）：靠近左平台距离 100mm，靠近右平台距离 400mm -->
+    <geom name="stepping_stones_01_03" type="box" size="0.1 0.1 0.05" rgba="0.2 0.5 0.2 1" friction="0.8 0.1 0.1" pos="4.125 1.8 0.05" />
+    <geom name="stepping_stones_01_04" type="box" size="0.1 0.1 0.05" rgba="0.2 0.5 0.2 1" friction="0.8 0.1 0.1" pos="4.725 1.8 0.05" />
+    <geom name="stepping_stones_01_05" type="box" size="0.1 0.1 0.05" rgba="0.2 0.5 0.2 1" friction="0.8 0.1 0.1" pos="5.325 1.8 0.05" />
+    <geom name="platform_04" type="box" size="1.5 0.2 0.05" rgba="0.2 0.5 0.2 1" friction="0.8 0.1 0.1" pos="-2 2 0.05" />
+    <!-- ===== 刚性轮胎：每轮64个共享凸环段，孔内保留地面 ===== -->
+    <!-- 轮胎 05_00 -->
+    <geom name="tire_col_05_00_00" class="tire_segment" pos="-2.825000 -1.725000 0" euler="0 0 0"/>
+    <geom name="tire_col_05_00_01" class="tire_segment" pos="-2.825000 -1.725000 0" euler="0 0 0.098174770424681035"/>
+    <geom name="tire_col_05_00_02" class="tire_segment" pos="-2.825000 -1.725000 0" euler="0 0 0.19634954084936207"/>
+    <geom name="tire_col_05_00_03" class="tire_segment" pos="-2.825000 -1.725000 0" euler="0 0 0.2945243112740431"/>
+    <geom name="tire_col_05_00_04" class="tire_segment" pos="-2.825000 -1.725000 0" euler="0 0 0.39269908169872414"/>
+    <geom name="tire_col_05_00_05" class="tire_segment" pos="-2.825000 -1.725000 0" euler="0 0 0.49087385212340517"/>
+    <geom name="tire_col_05_00_06" class="tire_segment" pos="-2.825000 -1.725000 0" euler="0 0 0.58904862254808621"/>
+    <geom name="tire_col_05_00_07" class="tire_segment" pos="-2.825000 -1.725000 0" euler="0 0 0.68722339297276724"/>
+    <geom name="tire_col_05_00_08" class="tire_segment" pos="-2.825000 -1.725000 0" euler="0 0 0.78539816339744828"/>
+    <geom name="tire_col_05_00_09" class="tire_segment" pos="-2.825000 -1.725000 0" euler="0 0 0.88357293382212931"/>
+    <geom name="tire_col_05_00_10" class="tire_segment" pos="-2.825000 -1.725000 0" euler="0 0 0.98174770424681035"/>
+    <geom name="tire_col_05_00_11" class="tire_segment" pos="-2.825000 -1.725000 0" euler="0 0 1.0799224746714913"/>
+    <geom name="tire_col_05_00_12" class="tire_segment" pos="-2.825000 -1.725000 0" euler="0 0 1.1780972450961724"/>
+    <geom name="tire_col_05_00_13" class="tire_segment" pos="-2.825000 -1.725000 0" euler="0 0 1.2762720155208536"/>
+    <geom name="tire_col_05_00_14" class="tire_segment" pos="-2.825000 -1.725000 0" euler="0 0 1.3744467859455345"/>
+    <geom name="tire_col_05_00_15" class="tire_segment" pos="-2.825000 -1.725000 0" euler="0 0 1.4726215563702154"/>
+    <geom name="tire_col_05_00_16" class="tire_segment" pos="-2.825000 -1.725000 0" euler="0 0 1.5707963267948966"/>
+    <geom name="tire_col_05_00_17" class="tire_segment" pos="-2.825000 -1.725000 0" euler="0 0 1.6689710972195777"/>
+    <geom name="tire_col_05_00_18" class="tire_segment" pos="-2.825000 -1.725000 0" euler="0 0 1.7671458676442586"/>
+    <geom name="tire_col_05_00_19" class="tire_segment" pos="-2.825000 -1.725000 0" euler="0 0 1.8653206380689396"/>
+    <geom name="tire_col_05_00_20" class="tire_segment" pos="-2.825000 -1.725000 0" euler="0 0 1.9634954084936207"/>
+    <geom name="tire_col_05_00_21" class="tire_segment" pos="-2.825000 -1.725000 0" euler="0 0 2.0616701789183018"/>
+    <geom name="tire_col_05_00_22" class="tire_segment" pos="-2.825000 -1.725000 0" euler="0 0 2.1598449493429825"/>
+    <geom name="tire_col_05_00_23" class="tire_segment" pos="-2.825000 -1.725000 0" euler="0 0 2.2580197197676637"/>
+    <geom name="tire_col_05_00_24" class="tire_segment" pos="-2.825000 -1.725000 0" euler="0 0 2.3561944901923448"/>
+    <geom name="tire_col_05_00_25" class="tire_segment" pos="-2.825000 -1.725000 0" euler="0 0 2.454369260617026"/>
+    <geom name="tire_col_05_00_26" class="tire_segment" pos="-2.825000 -1.725000 0" euler="0 0 2.5525440310417071"/>
+    <geom name="tire_col_05_00_27" class="tire_segment" pos="-2.825000 -1.725000 0" euler="0 0 2.6507188014663878"/>
+    <geom name="tire_col_05_00_28" class="tire_segment" pos="-2.825000 -1.725000 0" euler="0 0 2.748893571891069"/>
+    <geom name="tire_col_05_00_29" class="tire_segment" pos="-2.825000 -1.725000 0" euler="0 0 2.8470683423157501"/>
+    <geom name="tire_col_05_00_30" class="tire_segment" pos="-2.825000 -1.725000 0" euler="0 0 2.9452431127404308"/>
+    <geom name="tire_col_05_00_31" class="tire_segment" pos="-2.825000 -1.725000 0" euler="0 0 3.043417883165112"/>
+    <geom name="tire_col_05_00_32" class="tire_segment" pos="-2.825000 -1.725000 0" euler="0 0 3.1415926535897931"/>
+    <geom name="tire_col_05_00_33" class="tire_segment" pos="-2.825000 -1.725000 0" euler="0 0 3.2397674240144743"/>
+    <geom name="tire_col_05_00_34" class="tire_segment" pos="-2.825000 -1.725000 0" euler="0 0 3.3379421944391554"/>
+    <geom name="tire_col_05_00_35" class="tire_segment" pos="-2.825000 -1.725000 0" euler="0 0 3.4361169648638361"/>
+    <geom name="tire_col_05_00_36" class="tire_segment" pos="-2.825000 -1.725000 0" euler="0 0 3.5342917352885173"/>
+    <geom name="tire_col_05_00_37" class="tire_segment" pos="-2.825000 -1.725000 0" euler="0 0 3.6324665057131984"/>
+    <geom name="tire_col_05_00_38" class="tire_segment" pos="-2.825000 -1.725000 0" euler="0 0 3.7306412761378791"/>
+    <geom name="tire_col_05_00_39" class="tire_segment" pos="-2.825000 -1.725000 0" euler="0 0 3.8288160465625602"/>
+    <geom name="tire_col_05_00_40" class="tire_segment" pos="-2.825000 -1.725000 0" euler="0 0 3.9269908169872414"/>
+    <geom name="tire_col_05_00_41" class="tire_segment" pos="-2.825000 -1.725000 0" euler="0 0 4.0251655874119221"/>
+    <geom name="tire_col_05_00_42" class="tire_segment" pos="-2.825000 -1.725000 0" euler="0 0 4.1233403578366037"/>
+    <geom name="tire_col_05_00_43" class="tire_segment" pos="-2.825000 -1.725000 0" euler="0 0 4.2215151282612844"/>
+    <geom name="tire_col_05_00_44" class="tire_segment" pos="-2.825000 -1.725000 0" euler="0 0 4.3196898986859651"/>
+    <geom name="tire_col_05_00_45" class="tire_segment" pos="-2.825000 -1.725000 0" euler="0 0 4.4178646691106467"/>
+    <geom name="tire_col_05_00_46" class="tire_segment" pos="-2.825000 -1.725000 0" euler="0 0 4.5160394395353274"/>
+    <geom name="tire_col_05_00_47" class="tire_segment" pos="-2.825000 -1.725000 0" euler="0 0 4.614214209960009"/>
+    <geom name="tire_col_05_00_48" class="tire_segment" pos="-2.825000 -1.725000 0" euler="0 0 4.7123889803846897"/>
+    <geom name="tire_col_05_00_49" class="tire_segment" pos="-2.825000 -1.725000 0" euler="0 0 4.8105637508093704"/>
+    <geom name="tire_col_05_00_50" class="tire_segment" pos="-2.825000 -1.725000 0" euler="0 0 4.908738521234052"/>
+    <geom name="tire_col_05_00_51" class="tire_segment" pos="-2.825000 -1.725000 0" euler="0 0 5.0069132916587327"/>
+    <geom name="tire_col_05_00_52" class="tire_segment" pos="-2.825000 -1.725000 0" euler="0 0 5.1050880620834143"/>
+    <geom name="tire_col_05_00_53" class="tire_segment" pos="-2.825000 -1.725000 0" euler="0 0 5.203262832508095"/>
+    <geom name="tire_col_05_00_54" class="tire_segment" pos="-2.825000 -1.725000 0" euler="0 0 5.3014376029327757"/>
+    <geom name="tire_col_05_00_55" class="tire_segment" pos="-2.825000 -1.725000 0" euler="0 0 5.3996123733574573"/>
+    <geom name="tire_col_05_00_56" class="tire_segment" pos="-2.825000 -1.725000 0" euler="0 0 5.497787143782138"/>
+    <geom name="tire_col_05_00_57" class="tire_segment" pos="-2.825000 -1.725000 0" euler="0 0 5.5959619142068187"/>
+    <geom name="tire_col_05_00_58" class="tire_segment" pos="-2.825000 -1.725000 0" euler="0 0 5.6941366846315002"/>
+    <geom name="tire_col_05_00_59" class="tire_segment" pos="-2.825000 -1.725000 0" euler="0 0 5.7923114550561809"/>
+    <geom name="tire_col_05_00_60" class="tire_segment" pos="-2.825000 -1.725000 0" euler="0 0 5.8904862254808616"/>
+    <geom name="tire_col_05_00_61" class="tire_segment" pos="-2.825000 -1.725000 0" euler="0 0 5.9886609959055432"/>
+    <geom name="tire_col_05_00_62" class="tire_segment" pos="-2.825000 -1.725000 0" euler="0 0 6.0868357663302239"/>
+    <geom name="tire_col_05_00_63" class="tire_segment" pos="-2.825000 -1.725000 0" euler="0 0 6.1850105367549055"/>
+    <!-- 轮胎 05_01 -->
+    <geom name="tire_col_05_01_00" class="tire_segment" pos="-2.275000 -1.725000 0" euler="0 0 0"/>
+    <geom name="tire_col_05_01_01" class="tire_segment" pos="-2.275000 -1.725000 0" euler="0 0 0.098174770424681035"/>
+    <geom name="tire_col_05_01_02" class="tire_segment" pos="-2.275000 -1.725000 0" euler="0 0 0.19634954084936207"/>
+    <geom name="tire_col_05_01_03" class="tire_segment" pos="-2.275000 -1.725000 0" euler="0 0 0.2945243112740431"/>
+    <geom name="tire_col_05_01_04" class="tire_segment" pos="-2.275000 -1.725000 0" euler="0 0 0.39269908169872414"/>
+    <geom name="tire_col_05_01_05" class="tire_segment" pos="-2.275000 -1.725000 0" euler="0 0 0.49087385212340517"/>
+    <geom name="tire_col_05_01_06" class="tire_segment" pos="-2.275000 -1.725000 0" euler="0 0 0.58904862254808621"/>
+    <geom name="tire_col_05_01_07" class="tire_segment" pos="-2.275000 -1.725000 0" euler="0 0 0.68722339297276724"/>
+    <geom name="tire_col_05_01_08" class="tire_segment" pos="-2.275000 -1.725000 0" euler="0 0 0.78539816339744828"/>
+    <geom name="tire_col_05_01_09" class="tire_segment" pos="-2.275000 -1.725000 0" euler="0 0 0.88357293382212931"/>
+    <geom name="tire_col_05_01_10" class="tire_segment" pos="-2.275000 -1.725000 0" euler="0 0 0.98174770424681035"/>
+    <geom name="tire_col_05_01_11" class="tire_segment" pos="-2.275000 -1.725000 0" euler="0 0 1.0799224746714913"/>
+    <geom name="tire_col_05_01_12" class="tire_segment" pos="-2.275000 -1.725000 0" euler="0 0 1.1780972450961724"/>
+    <geom name="tire_col_05_01_13" class="tire_segment" pos="-2.275000 -1.725000 0" euler="0 0 1.2762720155208536"/>
+    <geom name="tire_col_05_01_14" class="tire_segment" pos="-2.275000 -1.725000 0" euler="0 0 1.3744467859455345"/>
+    <geom name="tire_col_05_01_15" class="tire_segment" pos="-2.275000 -1.725000 0" euler="0 0 1.4726215563702154"/>
+    <geom name="tire_col_05_01_16" class="tire_segment" pos="-2.275000 -1.725000 0" euler="0 0 1.5707963267948966"/>
+    <geom name="tire_col_05_01_17" class="tire_segment" pos="-2.275000 -1.725000 0" euler="0 0 1.6689710972195777"/>
+    <geom name="tire_col_05_01_18" class="tire_segment" pos="-2.275000 -1.725000 0" euler="0 0 1.7671458676442586"/>
+    <geom name="tire_col_05_01_19" class="tire_segment" pos="-2.275000 -1.725000 0" euler="0 0 1.8653206380689396"/>
+    <geom name="tire_col_05_01_20" class="tire_segment" pos="-2.275000 -1.725000 0" euler="0 0 1.9634954084936207"/>
+    <geom name="tire_col_05_01_21" class="tire_segment" pos="-2.275000 -1.725000 0" euler="0 0 2.0616701789183018"/>
+    <geom name="tire_col_05_01_22" class="tire_segment" pos="-2.275000 -1.725000 0" euler="0 0 2.1598449493429825"/>
+    <geom name="tire_col_05_01_23" class="tire_segment" pos="-2.275000 -1.725000 0" euler="0 0 2.2580197197676637"/>
+    <geom name="tire_col_05_01_24" class="tire_segment" pos="-2.275000 -1.725000 0" euler="0 0 2.3561944901923448"/>
+    <geom name="tire_col_05_01_25" class="tire_segment" pos="-2.275000 -1.725000 0" euler="0 0 2.454369260617026"/>
+    <geom name="tire_col_05_01_26" class="tire_segment" pos="-2.275000 -1.725000 0" euler="0 0 2.5525440310417071"/>
+    <geom name="tire_col_05_01_27" class="tire_segment" pos="-2.275000 -1.725000 0" euler="0 0 2.6507188014663878"/>
+    <geom name="tire_col_05_01_28" class="tire_segment" pos="-2.275000 -1.725000 0" euler="0 0 2.748893571891069"/>
+    <geom name="tire_col_05_01_29" class="tire_segment" pos="-2.275000 -1.725000 0" euler="0 0 2.8470683423157501"/>
+    <geom name="tire_col_05_01_30" class="tire_segment" pos="-2.275000 -1.725000 0" euler="0 0 2.9452431127404308"/>
+    <geom name="tire_col_05_01_31" class="tire_segment" pos="-2.275000 -1.725000 0" euler="0 0 3.043417883165112"/>
+    <geom name="tire_col_05_01_32" class="tire_segment" pos="-2.275000 -1.725000 0" euler="0 0 3.1415926535897931"/>
+    <geom name="tire_col_05_01_33" class="tire_segment" pos="-2.275000 -1.725000 0" euler="0 0 3.2397674240144743"/>
+    <geom name="tire_col_05_01_34" class="tire_segment" pos="-2.275000 -1.725000 0" euler="0 0 3.3379421944391554"/>
+    <geom name="tire_col_05_01_35" class="tire_segment" pos="-2.275000 -1.725000 0" euler="0 0 3.4361169648638361"/>
+    <geom name="tire_col_05_01_36" class="tire_segment" pos="-2.275000 -1.725000 0" euler="0 0 3.5342917352885173"/>
+    <geom name="tire_col_05_01_37" class="tire_segment" pos="-2.275000 -1.725000 0" euler="0 0 3.6324665057131984"/>
+    <geom name="tire_col_05_01_38" class="tire_segment" pos="-2.275000 -1.725000 0" euler="0 0 3.7306412761378791"/>
+    <geom name="tire_col_05_01_39" class="tire_segment" pos="-2.275000 -1.725000 0" euler="0 0 3.8288160465625602"/>
+    <geom name="tire_col_05_01_40" class="tire_segment" pos="-2.275000 -1.725000 0" euler="0 0 3.9269908169872414"/>
+    <geom name="tire_col_05_01_41" class="tire_segment" pos="-2.275000 -1.725000 0" euler="0 0 4.0251655874119221"/>
+    <geom name="tire_col_05_01_42" class="tire_segment" pos="-2.275000 -1.725000 0" euler="0 0 4.1233403578366037"/>
+    <geom name="tire_col_05_01_43" class="tire_segment" pos="-2.275000 -1.725000 0" euler="0 0 4.2215151282612844"/>
+    <geom name="tire_col_05_01_44" class="tire_segment" pos="-2.275000 -1.725000 0" euler="0 0 4.3196898986859651"/>
+    <geom name="tire_col_05_01_45" class="tire_segment" pos="-2.275000 -1.725000 0" euler="0 0 4.4178646691106467"/>
+    <geom name="tire_col_05_01_46" class="tire_segment" pos="-2.275000 -1.725000 0" euler="0 0 4.5160394395353274"/>
+    <geom name="tire_col_05_01_47" class="tire_segment" pos="-2.275000 -1.725000 0" euler="0 0 4.614214209960009"/>
+    <geom name="tire_col_05_01_48" class="tire_segment" pos="-2.275000 -1.725000 0" euler="0 0 4.7123889803846897"/>
+    <geom name="tire_col_05_01_49" class="tire_segment" pos="-2.275000 -1.725000 0" euler="0 0 4.8105637508093704"/>
+    <geom name="tire_col_05_01_50" class="tire_segment" pos="-2.275000 -1.725000 0" euler="0 0 4.908738521234052"/>
+    <geom name="tire_col_05_01_51" class="tire_segment" pos="-2.275000 -1.725000 0" euler="0 0 5.0069132916587327"/>
+    <geom name="tire_col_05_01_52" class="tire_segment" pos="-2.275000 -1.725000 0" euler="0 0 5.1050880620834143"/>
+    <geom name="tire_col_05_01_53" class="tire_segment" pos="-2.275000 -1.725000 0" euler="0 0 5.203262832508095"/>
+    <geom name="tire_col_05_01_54" class="tire_segment" pos="-2.275000 -1.725000 0" euler="0 0 5.3014376029327757"/>
+    <geom name="tire_col_05_01_55" class="tire_segment" pos="-2.275000 -1.725000 0" euler="0 0 5.3996123733574573"/>
+    <geom name="tire_col_05_01_56" class="tire_segment" pos="-2.275000 -1.725000 0" euler="0 0 5.497787143782138"/>
+    <geom name="tire_col_05_01_57" class="tire_segment" pos="-2.275000 -1.725000 0" euler="0 0 5.5959619142068187"/>
+    <geom name="tire_col_05_01_58" class="tire_segment" pos="-2.275000 -1.725000 0" euler="0 0 5.6941366846315002"/>
+    <geom name="tire_col_05_01_59" class="tire_segment" pos="-2.275000 -1.725000 0" euler="0 0 5.7923114550561809"/>
+    <geom name="tire_col_05_01_60" class="tire_segment" pos="-2.275000 -1.725000 0" euler="0 0 5.8904862254808616"/>
+    <geom name="tire_col_05_01_61" class="tire_segment" pos="-2.275000 -1.725000 0" euler="0 0 5.9886609959055432"/>
+    <geom name="tire_col_05_01_62" class="tire_segment" pos="-2.275000 -1.725000 0" euler="0 0 6.0868357663302239"/>
+    <geom name="tire_col_05_01_63" class="tire_segment" pos="-2.275000 -1.725000 0" euler="0 0 6.1850105367549055"/>
+    <!-- 轮胎 05_02 -->
+    <geom name="tire_col_05_02_00" class="tire_segment" pos="-1.725000 -1.725000 0" euler="0 0 0"/>
+    <geom name="tire_col_05_02_01" class="tire_segment" pos="-1.725000 -1.725000 0" euler="0 0 0.098174770424681035"/>
+    <geom name="tire_col_05_02_02" class="tire_segment" pos="-1.725000 -1.725000 0" euler="0 0 0.19634954084936207"/>
+    <geom name="tire_col_05_02_03" class="tire_segment" pos="-1.725000 -1.725000 0" euler="0 0 0.2945243112740431"/>
+    <geom name="tire_col_05_02_04" class="tire_segment" pos="-1.725000 -1.725000 0" euler="0 0 0.39269908169872414"/>
+    <geom name="tire_col_05_02_05" class="tire_segment" pos="-1.725000 -1.725000 0" euler="0 0 0.49087385212340517"/>
+    <geom name="tire_col_05_02_06" class="tire_segment" pos="-1.725000 -1.725000 0" euler="0 0 0.58904862254808621"/>
+    <geom name="tire_col_05_02_07" class="tire_segment" pos="-1.725000 -1.725000 0" euler="0 0 0.68722339297276724"/>
+    <geom name="tire_col_05_02_08" class="tire_segment" pos="-1.725000 -1.725000 0" euler="0 0 0.78539816339744828"/>
+    <geom name="tire_col_05_02_09" class="tire_segment" pos="-1.725000 -1.725000 0" euler="0 0 0.88357293382212931"/>
+    <geom name="tire_col_05_02_10" class="tire_segment" pos="-1.725000 -1.725000 0" euler="0 0 0.98174770424681035"/>
+    <geom name="tire_col_05_02_11" class="tire_segment" pos="-1.725000 -1.725000 0" euler="0 0 1.0799224746714913"/>
+    <geom name="tire_col_05_02_12" class="tire_segment" pos="-1.725000 -1.725000 0" euler="0 0 1.1780972450961724"/>
+    <geom name="tire_col_05_02_13" class="tire_segment" pos="-1.725000 -1.725000 0" euler="0 0 1.2762720155208536"/>
+    <geom name="tire_col_05_02_14" class="tire_segment" pos="-1.725000 -1.725000 0" euler="0 0 1.3744467859455345"/>
+    <geom name="tire_col_05_02_15" class="tire_segment" pos="-1.725000 -1.725000 0" euler="0 0 1.4726215563702154"/>
+    <geom name="tire_col_05_02_16" class="tire_segment" pos="-1.725000 -1.725000 0" euler="0 0 1.5707963267948966"/>
+    <geom name="tire_col_05_02_17" class="tire_segment" pos="-1.725000 -1.725000 0" euler="0 0 1.6689710972195777"/>
+    <geom name="tire_col_05_02_18" class="tire_segment" pos="-1.725000 -1.725000 0" euler="0 0 1.7671458676442586"/>
+    <geom name="tire_col_05_02_19" class="tire_segment" pos="-1.725000 -1.725000 0" euler="0 0 1.8653206380689396"/>
+    <geom name="tire_col_05_02_20" class="tire_segment" pos="-1.725000 -1.725000 0" euler="0 0 1.9634954084936207"/>
+    <geom name="tire_col_05_02_21" class="tire_segment" pos="-1.725000 -1.725000 0" euler="0 0 2.0616701789183018"/>
+    <geom name="tire_col_05_02_22" class="tire_segment" pos="-1.725000 -1.725000 0" euler="0 0 2.1598449493429825"/>
+    <geom name="tire_col_05_02_23" class="tire_segment" pos="-1.725000 -1.725000 0" euler="0 0 2.2580197197676637"/>
+    <geom name="tire_col_05_02_24" class="tire_segment" pos="-1.725000 -1.725000 0" euler="0 0 2.3561944901923448"/>
+    <geom name="tire_col_05_02_25" class="tire_segment" pos="-1.725000 -1.725000 0" euler="0 0 2.454369260617026"/>
+    <geom name="tire_col_05_02_26" class="tire_segment" pos="-1.725000 -1.725000 0" euler="0 0 2.5525440310417071"/>
+    <geom name="tire_col_05_02_27" class="tire_segment" pos="-1.725000 -1.725000 0" euler="0 0 2.6507188014663878"/>
+    <geom name="tire_col_05_02_28" class="tire_segment" pos="-1.725000 -1.725000 0" euler="0 0 2.748893571891069"/>
+    <geom name="tire_col_05_02_29" class="tire_segment" pos="-1.725000 -1.725000 0" euler="0 0 2.8470683423157501"/>
+    <geom name="tire_col_05_02_30" class="tire_segment" pos="-1.725000 -1.725000 0" euler="0 0 2.9452431127404308"/>
+    <geom name="tire_col_05_02_31" class="tire_segment" pos="-1.725000 -1.725000 0" euler="0 0 3.043417883165112"/>
+    <geom name="tire_col_05_02_32" class="tire_segment" pos="-1.725000 -1.725000 0" euler="0 0 3.1415926535897931"/>
+    <geom name="tire_col_05_02_33" class="tire_segment" pos="-1.725000 -1.725000 0" euler="0 0 3.2397674240144743"/>
+    <geom name="tire_col_05_02_34" class="tire_segment" pos="-1.725000 -1.725000 0" euler="0 0 3.3379421944391554"/>
+    <geom name="tire_col_05_02_35" class="tire_segment" pos="-1.725000 -1.725000 0" euler="0 0 3.4361169648638361"/>
+    <geom name="tire_col_05_02_36" class="tire_segment" pos="-1.725000 -1.725000 0" euler="0 0 3.5342917352885173"/>
+    <geom name="tire_col_05_02_37" class="tire_segment" pos="-1.725000 -1.725000 0" euler="0 0 3.6324665057131984"/>
+    <geom name="tire_col_05_02_38" class="tire_segment" pos="-1.725000 -1.725000 0" euler="0 0 3.7306412761378791"/>
+    <geom name="tire_col_05_02_39" class="tire_segment" pos="-1.725000 -1.725000 0" euler="0 0 3.8288160465625602"/>
+    <geom name="tire_col_05_02_40" class="tire_segment" pos="-1.725000 -1.725000 0" euler="0 0 3.9269908169872414"/>
+    <geom name="tire_col_05_02_41" class="tire_segment" pos="-1.725000 -1.725000 0" euler="0 0 4.0251655874119221"/>
+    <geom name="tire_col_05_02_42" class="tire_segment" pos="-1.725000 -1.725000 0" euler="0 0 4.1233403578366037"/>
+    <geom name="tire_col_05_02_43" class="tire_segment" pos="-1.725000 -1.725000 0" euler="0 0 4.2215151282612844"/>
+    <geom name="tire_col_05_02_44" class="tire_segment" pos="-1.725000 -1.725000 0" euler="0 0 4.3196898986859651"/>
+    <geom name="tire_col_05_02_45" class="tire_segment" pos="-1.725000 -1.725000 0" euler="0 0 4.4178646691106467"/>
+    <geom name="tire_col_05_02_46" class="tire_segment" pos="-1.725000 -1.725000 0" euler="0 0 4.5160394395353274"/>
+    <geom name="tire_col_05_02_47" class="tire_segment" pos="-1.725000 -1.725000 0" euler="0 0 4.614214209960009"/>
+    <geom name="tire_col_05_02_48" class="tire_segment" pos="-1.725000 -1.725000 0" euler="0 0 4.7123889803846897"/>
+    <geom name="tire_col_05_02_49" class="tire_segment" pos="-1.725000 -1.725000 0" euler="0 0 4.8105637508093704"/>
+    <geom name="tire_col_05_02_50" class="tire_segment" pos="-1.725000 -1.725000 0" euler="0 0 4.908738521234052"/>
+    <geom name="tire_col_05_02_51" class="tire_segment" pos="-1.725000 -1.725000 0" euler="0 0 5.0069132916587327"/>
+    <geom name="tire_col_05_02_52" class="tire_segment" pos="-1.725000 -1.725000 0" euler="0 0 5.1050880620834143"/>
+    <geom name="tire_col_05_02_53" class="tire_segment" pos="-1.725000 -1.725000 0" euler="0 0 5.203262832508095"/>
+    <geom name="tire_col_05_02_54" class="tire_segment" pos="-1.725000 -1.725000 0" euler="0 0 5.3014376029327757"/>
+    <geom name="tire_col_05_02_55" class="tire_segment" pos="-1.725000 -1.725000 0" euler="0 0 5.3996123733574573"/>
+    <geom name="tire_col_05_02_56" class="tire_segment" pos="-1.725000 -1.725000 0" euler="0 0 5.497787143782138"/>
+    <geom name="tire_col_05_02_57" class="tire_segment" pos="-1.725000 -1.725000 0" euler="0 0 5.5959619142068187"/>
+    <geom name="tire_col_05_02_58" class="tire_segment" pos="-1.725000 -1.725000 0" euler="0 0 5.6941366846315002"/>
+    <geom name="tire_col_05_02_59" class="tire_segment" pos="-1.725000 -1.725000 0" euler="0 0 5.7923114550561809"/>
+    <geom name="tire_col_05_02_60" class="tire_segment" pos="-1.725000 -1.725000 0" euler="0 0 5.8904862254808616"/>
+    <geom name="tire_col_05_02_61" class="tire_segment" pos="-1.725000 -1.725000 0" euler="0 0 5.9886609959055432"/>
+    <geom name="tire_col_05_02_62" class="tire_segment" pos="-1.725000 -1.725000 0" euler="0 0 6.0868357663302239"/>
+    <geom name="tire_col_05_02_63" class="tire_segment" pos="-1.725000 -1.725000 0" euler="0 0 6.1850105367549055"/>
+    <!-- 轮胎 05_03 -->
+    <geom name="tire_col_05_03_00" class="tire_segment" pos="-1.175000 -1.725000 0" euler="0 0 0"/>
+    <geom name="tire_col_05_03_01" class="tire_segment" pos="-1.175000 -1.725000 0" euler="0 0 0.098174770424681035"/>
+    <geom name="tire_col_05_03_02" class="tire_segment" pos="-1.175000 -1.725000 0" euler="0 0 0.19634954084936207"/>
+    <geom name="tire_col_05_03_03" class="tire_segment" pos="-1.175000 -1.725000 0" euler="0 0 0.2945243112740431"/>
+    <geom name="tire_col_05_03_04" class="tire_segment" pos="-1.175000 -1.725000 0" euler="0 0 0.39269908169872414"/>
+    <geom name="tire_col_05_03_05" class="tire_segment" pos="-1.175000 -1.725000 0" euler="0 0 0.49087385212340517"/>
+    <geom name="tire_col_05_03_06" class="tire_segment" pos="-1.175000 -1.725000 0" euler="0 0 0.58904862254808621"/>
+    <geom name="tire_col_05_03_07" class="tire_segment" pos="-1.175000 -1.725000 0" euler="0 0 0.68722339297276724"/>
+    <geom name="tire_col_05_03_08" class="tire_segment" pos="-1.175000 -1.725000 0" euler="0 0 0.78539816339744828"/>
+    <geom name="tire_col_05_03_09" class="tire_segment" pos="-1.175000 -1.725000 0" euler="0 0 0.88357293382212931"/>
+    <geom name="tire_col_05_03_10" class="tire_segment" pos="-1.175000 -1.725000 0" euler="0 0 0.98174770424681035"/>
+    <geom name="tire_col_05_03_11" class="tire_segment" pos="-1.175000 -1.725000 0" euler="0 0 1.0799224746714913"/>
+    <geom name="tire_col_05_03_12" class="tire_segment" pos="-1.175000 -1.725000 0" euler="0 0 1.1780972450961724"/>
+    <geom name="tire_col_05_03_13" class="tire_segment" pos="-1.175000 -1.725000 0" euler="0 0 1.2762720155208536"/>
+    <geom name="tire_col_05_03_14" class="tire_segment" pos="-1.175000 -1.725000 0" euler="0 0 1.3744467859455345"/>
+    <geom name="tire_col_05_03_15" class="tire_segment" pos="-1.175000 -1.725000 0" euler="0 0 1.4726215563702154"/>
+    <geom name="tire_col_05_03_16" class="tire_segment" pos="-1.175000 -1.725000 0" euler="0 0 1.5707963267948966"/>
+    <geom name="tire_col_05_03_17" class="tire_segment" pos="-1.175000 -1.725000 0" euler="0 0 1.6689710972195777"/>
+    <geom name="tire_col_05_03_18" class="tire_segment" pos="-1.175000 -1.725000 0" euler="0 0 1.7671458676442586"/>
+    <geom name="tire_col_05_03_19" class="tire_segment" pos="-1.175000 -1.725000 0" euler="0 0 1.8653206380689396"/>
+    <geom name="tire_col_05_03_20" class="tire_segment" pos="-1.175000 -1.725000 0" euler="0 0 1.9634954084936207"/>
+    <geom name="tire_col_05_03_21" class="tire_segment" pos="-1.175000 -1.725000 0" euler="0 0 2.0616701789183018"/>
+    <geom name="tire_col_05_03_22" class="tire_segment" pos="-1.175000 -1.725000 0" euler="0 0 2.1598449493429825"/>
+    <geom name="tire_col_05_03_23" class="tire_segment" pos="-1.175000 -1.725000 0" euler="0 0 2.2580197197676637"/>
+    <geom name="tire_col_05_03_24" class="tire_segment" pos="-1.175000 -1.725000 0" euler="0 0 2.3561944901923448"/>
+    <geom name="tire_col_05_03_25" class="tire_segment" pos="-1.175000 -1.725000 0" euler="0 0 2.454369260617026"/>
+    <geom name="tire_col_05_03_26" class="tire_segment" pos="-1.175000 -1.725000 0" euler="0 0 2.5525440310417071"/>
+    <geom name="tire_col_05_03_27" class="tire_segment" pos="-1.175000 -1.725000 0" euler="0 0 2.6507188014663878"/>
+    <geom name="tire_col_05_03_28" class="tire_segment" pos="-1.175000 -1.725000 0" euler="0 0 2.748893571891069"/>
+    <geom name="tire_col_05_03_29" class="tire_segment" pos="-1.175000 -1.725000 0" euler="0 0 2.8470683423157501"/>
+    <geom name="tire_col_05_03_30" class="tire_segment" pos="-1.175000 -1.725000 0" euler="0 0 2.9452431127404308"/>
+    <geom name="tire_col_05_03_31" class="tire_segment" pos="-1.175000 -1.725000 0" euler="0 0 3.043417883165112"/>
+    <geom name="tire_col_05_03_32" class="tire_segment" pos="-1.175000 -1.725000 0" euler="0 0 3.1415926535897931"/>
+    <geom name="tire_col_05_03_33" class="tire_segment" pos="-1.175000 -1.725000 0" euler="0 0 3.2397674240144743"/>
+    <geom name="tire_col_05_03_34" class="tire_segment" pos="-1.175000 -1.725000 0" euler="0 0 3.3379421944391554"/>
+    <geom name="tire_col_05_03_35" class="tire_segment" pos="-1.175000 -1.725000 0" euler="0 0 3.4361169648638361"/>
+    <geom name="tire_col_05_03_36" class="tire_segment" pos="-1.175000 -1.725000 0" euler="0 0 3.5342917352885173"/>
+    <geom name="tire_col_05_03_37" class="tire_segment" pos="-1.175000 -1.725000 0" euler="0 0 3.6324665057131984"/>
+    <geom name="tire_col_05_03_38" class="tire_segment" pos="-1.175000 -1.725000 0" euler="0 0 3.7306412761378791"/>
+    <geom name="tire_col_05_03_39" class="tire_segment" pos="-1.175000 -1.725000 0" euler="0 0 3.8288160465625602"/>
+    <geom name="tire_col_05_03_40" class="tire_segment" pos="-1.175000 -1.725000 0" euler="0 0 3.9269908169872414"/>
+    <geom name="tire_col_05_03_41" class="tire_segment" pos="-1.175000 -1.725000 0" euler="0 0 4.0251655874119221"/>
+    <geom name="tire_col_05_03_42" class="tire_segment" pos="-1.175000 -1.725000 0" euler="0 0 4.1233403578366037"/>
+    <geom name="tire_col_05_03_43" class="tire_segment" pos="-1.175000 -1.725000 0" euler="0 0 4.2215151282612844"/>
+    <geom name="tire_col_05_03_44" class="tire_segment" pos="-1.175000 -1.725000 0" euler="0 0 4.3196898986859651"/>
+    <geom name="tire_col_05_03_45" class="tire_segment" pos="-1.175000 -1.725000 0" euler="0 0 4.4178646691106467"/>
+    <geom name="tire_col_05_03_46" class="tire_segment" pos="-1.175000 -1.725000 0" euler="0 0 4.5160394395353274"/>
+    <geom name="tire_col_05_03_47" class="tire_segment" pos="-1.175000 -1.725000 0" euler="0 0 4.614214209960009"/>
+    <geom name="tire_col_05_03_48" class="tire_segment" pos="-1.175000 -1.725000 0" euler="0 0 4.7123889803846897"/>
+    <geom name="tire_col_05_03_49" class="tire_segment" pos="-1.175000 -1.725000 0" euler="0 0 4.8105637508093704"/>
+    <geom name="tire_col_05_03_50" class="tire_segment" pos="-1.175000 -1.725000 0" euler="0 0 4.908738521234052"/>
+    <geom name="tire_col_05_03_51" class="tire_segment" pos="-1.175000 -1.725000 0" euler="0 0 5.0069132916587327"/>
+    <geom name="tire_col_05_03_52" class="tire_segment" pos="-1.175000 -1.725000 0" euler="0 0 5.1050880620834143"/>
+    <geom name="tire_col_05_03_53" class="tire_segment" pos="-1.175000 -1.725000 0" euler="0 0 5.203262832508095"/>
+    <geom name="tire_col_05_03_54" class="tire_segment" pos="-1.175000 -1.725000 0" euler="0 0 5.3014376029327757"/>
+    <geom name="tire_col_05_03_55" class="tire_segment" pos="-1.175000 -1.725000 0" euler="0 0 5.3996123733574573"/>
+    <geom name="tire_col_05_03_56" class="tire_segment" pos="-1.175000 -1.725000 0" euler="0 0 5.497787143782138"/>
+    <geom name="tire_col_05_03_57" class="tire_segment" pos="-1.175000 -1.725000 0" euler="0 0 5.5959619142068187"/>
+    <geom name="tire_col_05_03_58" class="tire_segment" pos="-1.175000 -1.725000 0" euler="0 0 5.6941366846315002"/>
+    <geom name="tire_col_05_03_59" class="tire_segment" pos="-1.175000 -1.725000 0" euler="0 0 5.7923114550561809"/>
+    <geom name="tire_col_05_03_60" class="tire_segment" pos="-1.175000 -1.725000 0" euler="0 0 5.8904862254808616"/>
+    <geom name="tire_col_05_03_61" class="tire_segment" pos="-1.175000 -1.725000 0" euler="0 0 5.9886609959055432"/>
+    <geom name="tire_col_05_03_62" class="tire_segment" pos="-1.175000 -1.725000 0" euler="0 0 6.0868357663302239"/>
+    <geom name="tire_col_05_03_63" class="tire_segment" pos="-1.175000 -1.725000 0" euler="0 0 6.1850105367549055"/>
+    <!-- 轮胎 06_00 -->
+    <geom name="tire_col_06_00_00" class="tire_segment" pos="-2.825000 -2.275000 0" euler="0 0 0"/>
+    <geom name="tire_col_06_00_01" class="tire_segment" pos="-2.825000 -2.275000 0" euler="0 0 0.098174770424681035"/>
+    <geom name="tire_col_06_00_02" class="tire_segment" pos="-2.825000 -2.275000 0" euler="0 0 0.19634954084936207"/>
+    <geom name="tire_col_06_00_03" class="tire_segment" pos="-2.825000 -2.275000 0" euler="0 0 0.2945243112740431"/>
+    <geom name="tire_col_06_00_04" class="tire_segment" pos="-2.825000 -2.275000 0" euler="0 0 0.39269908169872414"/>
+    <geom name="tire_col_06_00_05" class="tire_segment" pos="-2.825000 -2.275000 0" euler="0 0 0.49087385212340517"/>
+    <geom name="tire_col_06_00_06" class="tire_segment" pos="-2.825000 -2.275000 0" euler="0 0 0.58904862254808621"/>
+    <geom name="tire_col_06_00_07" class="tire_segment" pos="-2.825000 -2.275000 0" euler="0 0 0.68722339297276724"/>
+    <geom name="tire_col_06_00_08" class="tire_segment" pos="-2.825000 -2.275000 0" euler="0 0 0.78539816339744828"/>
+    <geom name="tire_col_06_00_09" class="tire_segment" pos="-2.825000 -2.275000 0" euler="0 0 0.88357293382212931"/>
+    <geom name="tire_col_06_00_10" class="tire_segment" pos="-2.825000 -2.275000 0" euler="0 0 0.98174770424681035"/>
+    <geom name="tire_col_06_00_11" class="tire_segment" pos="-2.825000 -2.275000 0" euler="0 0 1.0799224746714913"/>
+    <geom name="tire_col_06_00_12" class="tire_segment" pos="-2.825000 -2.275000 0" euler="0 0 1.1780972450961724"/>
+    <geom name="tire_col_06_00_13" class="tire_segment" pos="-2.825000 -2.275000 0" euler="0 0 1.2762720155208536"/>
+    <geom name="tire_col_06_00_14" class="tire_segment" pos="-2.825000 -2.275000 0" euler="0 0 1.3744467859455345"/>
+    <geom name="tire_col_06_00_15" class="tire_segment" pos="-2.825000 -2.275000 0" euler="0 0 1.4726215563702154"/>
+    <geom name="tire_col_06_00_16" class="tire_segment" pos="-2.825000 -2.275000 0" euler="0 0 1.5707963267948966"/>
+    <geom name="tire_col_06_00_17" class="tire_segment" pos="-2.825000 -2.275000 0" euler="0 0 1.6689710972195777"/>
+    <geom name="tire_col_06_00_18" class="tire_segment" pos="-2.825000 -2.275000 0" euler="0 0 1.7671458676442586"/>
+    <geom name="tire_col_06_00_19" class="tire_segment" pos="-2.825000 -2.275000 0" euler="0 0 1.8653206380689396"/>
+    <geom name="tire_col_06_00_20" class="tire_segment" pos="-2.825000 -2.275000 0" euler="0 0 1.9634954084936207"/>
+    <geom name="tire_col_06_00_21" class="tire_segment" pos="-2.825000 -2.275000 0" euler="0 0 2.0616701789183018"/>
+    <geom name="tire_col_06_00_22" class="tire_segment" pos="-2.825000 -2.275000 0" euler="0 0 2.1598449493429825"/>
+    <geom name="tire_col_06_00_23" class="tire_segment" pos="-2.825000 -2.275000 0" euler="0 0 2.2580197197676637"/>
+    <geom name="tire_col_06_00_24" class="tire_segment" pos="-2.825000 -2.275000 0" euler="0 0 2.3561944901923448"/>
+    <geom name="tire_col_06_00_25" class="tire_segment" pos="-2.825000 -2.275000 0" euler="0 0 2.454369260617026"/>
+    <geom name="tire_col_06_00_26" class="tire_segment" pos="-2.825000 -2.275000 0" euler="0 0 2.5525440310417071"/>
+    <geom name="tire_col_06_00_27" class="tire_segment" pos="-2.825000 -2.275000 0" euler="0 0 2.6507188014663878"/>
+    <geom name="tire_col_06_00_28" class="tire_segment" pos="-2.825000 -2.275000 0" euler="0 0 2.748893571891069"/>
+    <geom name="tire_col_06_00_29" class="tire_segment" pos="-2.825000 -2.275000 0" euler="0 0 2.8470683423157501"/>
+    <geom name="tire_col_06_00_30" class="tire_segment" pos="-2.825000 -2.275000 0" euler="0 0 2.9452431127404308"/>
+    <geom name="tire_col_06_00_31" class="tire_segment" pos="-2.825000 -2.275000 0" euler="0 0 3.043417883165112"/>
+    <geom name="tire_col_06_00_32" class="tire_segment" pos="-2.825000 -2.275000 0" euler="0 0 3.1415926535897931"/>
+    <geom name="tire_col_06_00_33" class="tire_segment" pos="-2.825000 -2.275000 0" euler="0 0 3.2397674240144743"/>
+    <geom name="tire_col_06_00_34" class="tire_segment" pos="-2.825000 -2.275000 0" euler="0 0 3.3379421944391554"/>
+    <geom name="tire_col_06_00_35" class="tire_segment" pos="-2.825000 -2.275000 0" euler="0 0 3.4361169648638361"/>
+    <geom name="tire_col_06_00_36" class="tire_segment" pos="-2.825000 -2.275000 0" euler="0 0 3.5342917352885173"/>
+    <geom name="tire_col_06_00_37" class="tire_segment" pos="-2.825000 -2.275000 0" euler="0 0 3.6324665057131984"/>
+    <geom name="tire_col_06_00_38" class="tire_segment" pos="-2.825000 -2.275000 0" euler="0 0 3.7306412761378791"/>
+    <geom name="tire_col_06_00_39" class="tire_segment" pos="-2.825000 -2.275000 0" euler="0 0 3.8288160465625602"/>
+    <geom name="tire_col_06_00_40" class="tire_segment" pos="-2.825000 -2.275000 0" euler="0 0 3.9269908169872414"/>
+    <geom name="tire_col_06_00_41" class="tire_segment" pos="-2.825000 -2.275000 0" euler="0 0 4.0251655874119221"/>
+    <geom name="tire_col_06_00_42" class="tire_segment" pos="-2.825000 -2.275000 0" euler="0 0 4.1233403578366037"/>
+    <geom name="tire_col_06_00_43" class="tire_segment" pos="-2.825000 -2.275000 0" euler="0 0 4.2215151282612844"/>
+    <geom name="tire_col_06_00_44" class="tire_segment" pos="-2.825000 -2.275000 0" euler="0 0 4.3196898986859651"/>
+    <geom name="tire_col_06_00_45" class="tire_segment" pos="-2.825000 -2.275000 0" euler="0 0 4.4178646691106467"/>
+    <geom name="tire_col_06_00_46" class="tire_segment" pos="-2.825000 -2.275000 0" euler="0 0 4.5160394395353274"/>
+    <geom name="tire_col_06_00_47" class="tire_segment" pos="-2.825000 -2.275000 0" euler="0 0 4.614214209960009"/>
+    <geom name="tire_col_06_00_48" class="tire_segment" pos="-2.825000 -2.275000 0" euler="0 0 4.7123889803846897"/>
+    <geom name="tire_col_06_00_49" class="tire_segment" pos="-2.825000 -2.275000 0" euler="0 0 4.8105637508093704"/>
+    <geom name="tire_col_06_00_50" class="tire_segment" pos="-2.825000 -2.275000 0" euler="0 0 4.908738521234052"/>
+    <geom name="tire_col_06_00_51" class="tire_segment" pos="-2.825000 -2.275000 0" euler="0 0 5.0069132916587327"/>
+    <geom name="tire_col_06_00_52" class="tire_segment" pos="-2.825000 -2.275000 0" euler="0 0 5.1050880620834143"/>
+    <geom name="tire_col_06_00_53" class="tire_segment" pos="-2.825000 -2.275000 0" euler="0 0 5.203262832508095"/>
+    <geom name="tire_col_06_00_54" class="tire_segment" pos="-2.825000 -2.275000 0" euler="0 0 5.3014376029327757"/>
+    <geom name="tire_col_06_00_55" class="tire_segment" pos="-2.825000 -2.275000 0" euler="0 0 5.3996123733574573"/>
+    <geom name="tire_col_06_00_56" class="tire_segment" pos="-2.825000 -2.275000 0" euler="0 0 5.497787143782138"/>
+    <geom name="tire_col_06_00_57" class="tire_segment" pos="-2.825000 -2.275000 0" euler="0 0 5.5959619142068187"/>
+    <geom name="tire_col_06_00_58" class="tire_segment" pos="-2.825000 -2.275000 0" euler="0 0 5.6941366846315002"/>
+    <geom name="tire_col_06_00_59" class="tire_segment" pos="-2.825000 -2.275000 0" euler="0 0 5.7923114550561809"/>
+    <geom name="tire_col_06_00_60" class="tire_segment" pos="-2.825000 -2.275000 0" euler="0 0 5.8904862254808616"/>
+    <geom name="tire_col_06_00_61" class="tire_segment" pos="-2.825000 -2.275000 0" euler="0 0 5.9886609959055432"/>
+    <geom name="tire_col_06_00_62" class="tire_segment" pos="-2.825000 -2.275000 0" euler="0 0 6.0868357663302239"/>
+    <geom name="tire_col_06_00_63" class="tire_segment" pos="-2.825000 -2.275000 0" euler="0 0 6.1850105367549055"/>
+    <!-- 轮胎 06_01 -->
+    <geom name="tire_col_06_01_00" class="tire_segment" pos="-2.275000 -2.275000 0" euler="0 0 0"/>
+    <geom name="tire_col_06_01_01" class="tire_segment" pos="-2.275000 -2.275000 0" euler="0 0 0.098174770424681035"/>
+    <geom name="tire_col_06_01_02" class="tire_segment" pos="-2.275000 -2.275000 0" euler="0 0 0.19634954084936207"/>
+    <geom name="tire_col_06_01_03" class="tire_segment" pos="-2.275000 -2.275000 0" euler="0 0 0.2945243112740431"/>
+    <geom name="tire_col_06_01_04" class="tire_segment" pos="-2.275000 -2.275000 0" euler="0 0 0.39269908169872414"/>
+    <geom name="tire_col_06_01_05" class="tire_segment" pos="-2.275000 -2.275000 0" euler="0 0 0.49087385212340517"/>
+    <geom name="tire_col_06_01_06" class="tire_segment" pos="-2.275000 -2.275000 0" euler="0 0 0.58904862254808621"/>
+    <geom name="tire_col_06_01_07" class="tire_segment" pos="-2.275000 -2.275000 0" euler="0 0 0.68722339297276724"/>
+    <geom name="tire_col_06_01_08" class="tire_segment" pos="-2.275000 -2.275000 0" euler="0 0 0.78539816339744828"/>
+    <geom name="tire_col_06_01_09" class="tire_segment" pos="-2.275000 -2.275000 0" euler="0 0 0.88357293382212931"/>
+    <geom name="tire_col_06_01_10" class="tire_segment" pos="-2.275000 -2.275000 0" euler="0 0 0.98174770424681035"/>
+    <geom name="tire_col_06_01_11" class="tire_segment" pos="-2.275000 -2.275000 0" euler="0 0 1.0799224746714913"/>
+    <geom name="tire_col_06_01_12" class="tire_segment" pos="-2.275000 -2.275000 0" euler="0 0 1.1780972450961724"/>
+    <geom name="tire_col_06_01_13" class="tire_segment" pos="-2.275000 -2.275000 0" euler="0 0 1.2762720155208536"/>
+    <geom name="tire_col_06_01_14" class="tire_segment" pos="-2.275000 -2.275000 0" euler="0 0 1.3744467859455345"/>
+    <geom name="tire_col_06_01_15" class="tire_segment" pos="-2.275000 -2.275000 0" euler="0 0 1.4726215563702154"/>
+    <geom name="tire_col_06_01_16" class="tire_segment" pos="-2.275000 -2.275000 0" euler="0 0 1.5707963267948966"/>
+    <geom name="tire_col_06_01_17" class="tire_segment" pos="-2.275000 -2.275000 0" euler="0 0 1.6689710972195777"/>
+    <geom name="tire_col_06_01_18" class="tire_segment" pos="-2.275000 -2.275000 0" euler="0 0 1.7671458676442586"/>
+    <geom name="tire_col_06_01_19" class="tire_segment" pos="-2.275000 -2.275000 0" euler="0 0 1.8653206380689396"/>
+    <geom name="tire_col_06_01_20" class="tire_segment" pos="-2.275000 -2.275000 0" euler="0 0 1.9634954084936207"/>
+    <geom name="tire_col_06_01_21" class="tire_segment" pos="-2.275000 -2.275000 0" euler="0 0 2.0616701789183018"/>
+    <geom name="tire_col_06_01_22" class="tire_segment" pos="-2.275000 -2.275000 0" euler="0 0 2.1598449493429825"/>
+    <geom name="tire_col_06_01_23" class="tire_segment" pos="-2.275000 -2.275000 0" euler="0 0 2.2580197197676637"/>
+    <geom name="tire_col_06_01_24" class="tire_segment" pos="-2.275000 -2.275000 0" euler="0 0 2.3561944901923448"/>
+    <geom name="tire_col_06_01_25" class="tire_segment" pos="-2.275000 -2.275000 0" euler="0 0 2.454369260617026"/>
+    <geom name="tire_col_06_01_26" class="tire_segment" pos="-2.275000 -2.275000 0" euler="0 0 2.5525440310417071"/>
+    <geom name="tire_col_06_01_27" class="tire_segment" pos="-2.275000 -2.275000 0" euler="0 0 2.6507188014663878"/>
+    <geom name="tire_col_06_01_28" class="tire_segment" pos="-2.275000 -2.275000 0" euler="0 0 2.748893571891069"/>
+    <geom name="tire_col_06_01_29" class="tire_segment" pos="-2.275000 -2.275000 0" euler="0 0 2.8470683423157501"/>
+    <geom name="tire_col_06_01_30" class="tire_segment" pos="-2.275000 -2.275000 0" euler="0 0 2.9452431127404308"/>
+    <geom name="tire_col_06_01_31" class="tire_segment" pos="-2.275000 -2.275000 0" euler="0 0 3.043417883165112"/>
+    <geom name="tire_col_06_01_32" class="tire_segment" pos="-2.275000 -2.275000 0" euler="0 0 3.1415926535897931"/>
+    <geom name="tire_col_06_01_33" class="tire_segment" pos="-2.275000 -2.275000 0" euler="0 0 3.2397674240144743"/>
+    <geom name="tire_col_06_01_34" class="tire_segment" pos="-2.275000 -2.275000 0" euler="0 0 3.3379421944391554"/>
+    <geom name="tire_col_06_01_35" class="tire_segment" pos="-2.275000 -2.275000 0" euler="0 0 3.4361169648638361"/>
+    <geom name="tire_col_06_01_36" class="tire_segment" pos="-2.275000 -2.275000 0" euler="0 0 3.5342917352885173"/>
+    <geom name="tire_col_06_01_37" class="tire_segment" pos="-2.275000 -2.275000 0" euler="0 0 3.6324665057131984"/>
+    <geom name="tire_col_06_01_38" class="tire_segment" pos="-2.275000 -2.275000 0" euler="0 0 3.7306412761378791"/>
+    <geom name="tire_col_06_01_39" class="tire_segment" pos="-2.275000 -2.275000 0" euler="0 0 3.8288160465625602"/>
+    <geom name="tire_col_06_01_40" class="tire_segment" pos="-2.275000 -2.275000 0" euler="0 0 3.9269908169872414"/>
+    <geom name="tire_col_06_01_41" class="tire_segment" pos="-2.275000 -2.275000 0" euler="0 0 4.0251655874119221"/>
+    <geom name="tire_col_06_01_42" class="tire_segment" pos="-2.275000 -2.275000 0" euler="0 0 4.1233403578366037"/>
+    <geom name="tire_col_06_01_43" class="tire_segment" pos="-2.275000 -2.275000 0" euler="0 0 4.2215151282612844"/>
+    <geom name="tire_col_06_01_44" class="tire_segment" pos="-2.275000 -2.275000 0" euler="0 0 4.3196898986859651"/>
+    <geom name="tire_col_06_01_45" class="tire_segment" pos="-2.275000 -2.275000 0" euler="0 0 4.4178646691106467"/>
+    <geom name="tire_col_06_01_46" class="tire_segment" pos="-2.275000 -2.275000 0" euler="0 0 4.5160394395353274"/>
+    <geom name="tire_col_06_01_47" class="tire_segment" pos="-2.275000 -2.275000 0" euler="0 0 4.614214209960009"/>
+    <geom name="tire_col_06_01_48" class="tire_segment" pos="-2.275000 -2.275000 0" euler="0 0 4.7123889803846897"/>
+    <geom name="tire_col_06_01_49" class="tire_segment" pos="-2.275000 -2.275000 0" euler="0 0 4.8105637508093704"/>
+    <geom name="tire_col_06_01_50" class="tire_segment" pos="-2.275000 -2.275000 0" euler="0 0 4.908738521234052"/>
+    <geom name="tire_col_06_01_51" class="tire_segment" pos="-2.275000 -2.275000 0" euler="0 0 5.0069132916587327"/>
+    <geom name="tire_col_06_01_52" class="tire_segment" pos="-2.275000 -2.275000 0" euler="0 0 5.1050880620834143"/>
+    <geom name="tire_col_06_01_53" class="tire_segment" pos="-2.275000 -2.275000 0" euler="0 0 5.203262832508095"/>
+    <geom name="tire_col_06_01_54" class="tire_segment" pos="-2.275000 -2.275000 0" euler="0 0 5.3014376029327757"/>
+    <geom name="tire_col_06_01_55" class="tire_segment" pos="-2.275000 -2.275000 0" euler="0 0 5.3996123733574573"/>
+    <geom name="tire_col_06_01_56" class="tire_segment" pos="-2.275000 -2.275000 0" euler="0 0 5.497787143782138"/>
+    <geom name="tire_col_06_01_57" class="tire_segment" pos="-2.275000 -2.275000 0" euler="0 0 5.5959619142068187"/>
+    <geom name="tire_col_06_01_58" class="tire_segment" pos="-2.275000 -2.275000 0" euler="0 0 5.6941366846315002"/>
+    <geom name="tire_col_06_01_59" class="tire_segment" pos="-2.275000 -2.275000 0" euler="0 0 5.7923114550561809"/>
+    <geom name="tire_col_06_01_60" class="tire_segment" pos="-2.275000 -2.275000 0" euler="0 0 5.8904862254808616"/>
+    <geom name="tire_col_06_01_61" class="tire_segment" pos="-2.275000 -2.275000 0" euler="0 0 5.9886609959055432"/>
+    <geom name="tire_col_06_01_62" class="tire_segment" pos="-2.275000 -2.275000 0" euler="0 0 6.0868357663302239"/>
+    <geom name="tire_col_06_01_63" class="tire_segment" pos="-2.275000 -2.275000 0" euler="0 0 6.1850105367549055"/>
+    <!-- 轮胎 06_02 -->
+    <geom name="tire_col_06_02_00" class="tire_segment" pos="-1.725000 -2.275000 0" euler="0 0 0"/>
+    <geom name="tire_col_06_02_01" class="tire_segment" pos="-1.725000 -2.275000 0" euler="0 0 0.098174770424681035"/>
+    <geom name="tire_col_06_02_02" class="tire_segment" pos="-1.725000 -2.275000 0" euler="0 0 0.19634954084936207"/>
+    <geom name="tire_col_06_02_03" class="tire_segment" pos="-1.725000 -2.275000 0" euler="0 0 0.2945243112740431"/>
+    <geom name="tire_col_06_02_04" class="tire_segment" pos="-1.725000 -2.275000 0" euler="0 0 0.39269908169872414"/>
+    <geom name="tire_col_06_02_05" class="tire_segment" pos="-1.725000 -2.275000 0" euler="0 0 0.49087385212340517"/>
+    <geom name="tire_col_06_02_06" class="tire_segment" pos="-1.725000 -2.275000 0" euler="0 0 0.58904862254808621"/>
+    <geom name="tire_col_06_02_07" class="tire_segment" pos="-1.725000 -2.275000 0" euler="0 0 0.68722339297276724"/>
+    <geom name="tire_col_06_02_08" class="tire_segment" pos="-1.725000 -2.275000 0" euler="0 0 0.78539816339744828"/>
+    <geom name="tire_col_06_02_09" class="tire_segment" pos="-1.725000 -2.275000 0" euler="0 0 0.88357293382212931"/>
+    <geom name="tire_col_06_02_10" class="tire_segment" pos="-1.725000 -2.275000 0" euler="0 0 0.98174770424681035"/>
+    <geom name="tire_col_06_02_11" class="tire_segment" pos="-1.725000 -2.275000 0" euler="0 0 1.0799224746714913"/>
+    <geom name="tire_col_06_02_12" class="tire_segment" pos="-1.725000 -2.275000 0" euler="0 0 1.1780972450961724"/>
+    <geom name="tire_col_06_02_13" class="tire_segment" pos="-1.725000 -2.275000 0" euler="0 0 1.2762720155208536"/>
+    <geom name="tire_col_06_02_14" class="tire_segment" pos="-1.725000 -2.275000 0" euler="0 0 1.3744467859455345"/>
+    <geom name="tire_col_06_02_15" class="tire_segment" pos="-1.725000 -2.275000 0" euler="0 0 1.4726215563702154"/>
+    <geom name="tire_col_06_02_16" class="tire_segment" pos="-1.725000 -2.275000 0" euler="0 0 1.5707963267948966"/>
+    <geom name="tire_col_06_02_17" class="tire_segment" pos="-1.725000 -2.275000 0" euler="0 0 1.6689710972195777"/>
+    <geom name="tire_col_06_02_18" class="tire_segment" pos="-1.725000 -2.275000 0" euler="0 0 1.7671458676442586"/>
+    <geom name="tire_col_06_02_19" class="tire_segment" pos="-1.725000 -2.275000 0" euler="0 0 1.8653206380689396"/>
+    <geom name="tire_col_06_02_20" class="tire_segment" pos="-1.725000 -2.275000 0" euler="0 0 1.9634954084936207"/>
+    <geom name="tire_col_06_02_21" class="tire_segment" pos="-1.725000 -2.275000 0" euler="0 0 2.0616701789183018"/>
+    <geom name="tire_col_06_02_22" class="tire_segment" pos="-1.725000 -2.275000 0" euler="0 0 2.1598449493429825"/>
+    <geom name="tire_col_06_02_23" class="tire_segment" pos="-1.725000 -2.275000 0" euler="0 0 2.2580197197676637"/>
+    <geom name="tire_col_06_02_24" class="tire_segment" pos="-1.725000 -2.275000 0" euler="0 0 2.3561944901923448"/>
+    <geom name="tire_col_06_02_25" class="tire_segment" pos="-1.725000 -2.275000 0" euler="0 0 2.454369260617026"/>
+    <geom name="tire_col_06_02_26" class="tire_segment" pos="-1.725000 -2.275000 0" euler="0 0 2.5525440310417071"/>
+    <geom name="tire_col_06_02_27" class="tire_segment" pos="-1.725000 -2.275000 0" euler="0 0 2.6507188014663878"/>
+    <geom name="tire_col_06_02_28" class="tire_segment" pos="-1.725000 -2.275000 0" euler="0 0 2.748893571891069"/>
+    <geom name="tire_col_06_02_29" class="tire_segment" pos="-1.725000 -2.275000 0" euler="0 0 2.8470683423157501"/>
+    <geom name="tire_col_06_02_30" class="tire_segment" pos="-1.725000 -2.275000 0" euler="0 0 2.9452431127404308"/>
+    <geom name="tire_col_06_02_31" class="tire_segment" pos="-1.725000 -2.275000 0" euler="0 0 3.043417883165112"/>
+    <geom name="tire_col_06_02_32" class="tire_segment" pos="-1.725000 -2.275000 0" euler="0 0 3.1415926535897931"/>
+    <geom name="tire_col_06_02_33" class="tire_segment" pos="-1.725000 -2.275000 0" euler="0 0 3.2397674240144743"/>
+    <geom name="tire_col_06_02_34" class="tire_segment" pos="-1.725000 -2.275000 0" euler="0 0 3.3379421944391554"/>
+    <geom name="tire_col_06_02_35" class="tire_segment" pos="-1.725000 -2.275000 0" euler="0 0 3.4361169648638361"/>
+    <geom name="tire_col_06_02_36" class="tire_segment" pos="-1.725000 -2.275000 0" euler="0 0 3.5342917352885173"/>
+    <geom name="tire_col_06_02_37" class="tire_segment" pos="-1.725000 -2.275000 0" euler="0 0 3.6324665057131984"/>
+    <geom name="tire_col_06_02_38" class="tire_segment" pos="-1.725000 -2.275000 0" euler="0 0 3.7306412761378791"/>
+    <geom name="tire_col_06_02_39" class="tire_segment" pos="-1.725000 -2.275000 0" euler="0 0 3.8288160465625602"/>
+    <geom name="tire_col_06_02_40" class="tire_segment" pos="-1.725000 -2.275000 0" euler="0 0 3.9269908169872414"/>
+    <geom name="tire_col_06_02_41" class="tire_segment" pos="-1.725000 -2.275000 0" euler="0 0 4.0251655874119221"/>
+    <geom name="tire_col_06_02_42" class="tire_segment" pos="-1.725000 -2.275000 0" euler="0 0 4.1233403578366037"/>
+    <geom name="tire_col_06_02_43" class="tire_segment" pos="-1.725000 -2.275000 0" euler="0 0 4.2215151282612844"/>
+    <geom name="tire_col_06_02_44" class="tire_segment" pos="-1.725000 -2.275000 0" euler="0 0 4.3196898986859651"/>
+    <geom name="tire_col_06_02_45" class="tire_segment" pos="-1.725000 -2.275000 0" euler="0 0 4.4178646691106467"/>
+    <geom name="tire_col_06_02_46" class="tire_segment" pos="-1.725000 -2.275000 0" euler="0 0 4.5160394395353274"/>
+    <geom name="tire_col_06_02_47" class="tire_segment" pos="-1.725000 -2.275000 0" euler="0 0 4.614214209960009"/>
+    <geom name="tire_col_06_02_48" class="tire_segment" pos="-1.725000 -2.275000 0" euler="0 0 4.7123889803846897"/>
+    <geom name="tire_col_06_02_49" class="tire_segment" pos="-1.725000 -2.275000 0" euler="0 0 4.8105637508093704"/>
+    <geom name="tire_col_06_02_50" class="tire_segment" pos="-1.725000 -2.275000 0" euler="0 0 4.908738521234052"/>
+    <geom name="tire_col_06_02_51" class="tire_segment" pos="-1.725000 -2.275000 0" euler="0 0 5.0069132916587327"/>
+    <geom name="tire_col_06_02_52" class="tire_segment" pos="-1.725000 -2.275000 0" euler="0 0 5.1050880620834143"/>
+    <geom name="tire_col_06_02_53" class="tire_segment" pos="-1.725000 -2.275000 0" euler="0 0 5.203262832508095"/>
+    <geom name="tire_col_06_02_54" class="tire_segment" pos="-1.725000 -2.275000 0" euler="0 0 5.3014376029327757"/>
+    <geom name="tire_col_06_02_55" class="tire_segment" pos="-1.725000 -2.275000 0" euler="0 0 5.3996123733574573"/>
+    <geom name="tire_col_06_02_56" class="tire_segment" pos="-1.725000 -2.275000 0" euler="0 0 5.497787143782138"/>
+    <geom name="tire_col_06_02_57" class="tire_segment" pos="-1.725000 -2.275000 0" euler="0 0 5.5959619142068187"/>
+    <geom name="tire_col_06_02_58" class="tire_segment" pos="-1.725000 -2.275000 0" euler="0 0 5.6941366846315002"/>
+    <geom name="tire_col_06_02_59" class="tire_segment" pos="-1.725000 -2.275000 0" euler="0 0 5.7923114550561809"/>
+    <geom name="tire_col_06_02_60" class="tire_segment" pos="-1.725000 -2.275000 0" euler="0 0 5.8904862254808616"/>
+    <geom name="tire_col_06_02_61" class="tire_segment" pos="-1.725000 -2.275000 0" euler="0 0 5.9886609959055432"/>
+    <geom name="tire_col_06_02_62" class="tire_segment" pos="-1.725000 -2.275000 0" euler="0 0 6.0868357663302239"/>
+    <geom name="tire_col_06_02_63" class="tire_segment" pos="-1.725000 -2.275000 0" euler="0 0 6.1850105367549055"/>
+    <!-- 轮胎 06_03 -->
+    <geom name="tire_col_06_03_00" class="tire_segment" pos="-1.175000 -2.275000 0" euler="0 0 0"/>
+    <geom name="tire_col_06_03_01" class="tire_segment" pos="-1.175000 -2.275000 0" euler="0 0 0.098174770424681035"/>
+    <geom name="tire_col_06_03_02" class="tire_segment" pos="-1.175000 -2.275000 0" euler="0 0 0.19634954084936207"/>
+    <geom name="tire_col_06_03_03" class="tire_segment" pos="-1.175000 -2.275000 0" euler="0 0 0.2945243112740431"/>
+    <geom name="tire_col_06_03_04" class="tire_segment" pos="-1.175000 -2.275000 0" euler="0 0 0.39269908169872414"/>
+    <geom name="tire_col_06_03_05" class="tire_segment" pos="-1.175000 -2.275000 0" euler="0 0 0.49087385212340517"/>
+    <geom name="tire_col_06_03_06" class="tire_segment" pos="-1.175000 -2.275000 0" euler="0 0 0.58904862254808621"/>
+    <geom name="tire_col_06_03_07" class="tire_segment" pos="-1.175000 -2.275000 0" euler="0 0 0.68722339297276724"/>
+    <geom name="tire_col_06_03_08" class="tire_segment" pos="-1.175000 -2.275000 0" euler="0 0 0.78539816339744828"/>
+    <geom name="tire_col_06_03_09" class="tire_segment" pos="-1.175000 -2.275000 0" euler="0 0 0.88357293382212931"/>
+    <geom name="tire_col_06_03_10" class="tire_segment" pos="-1.175000 -2.275000 0" euler="0 0 0.98174770424681035"/>
+    <geom name="tire_col_06_03_11" class="tire_segment" pos="-1.175000 -2.275000 0" euler="0 0 1.0799224746714913"/>
+    <geom name="tire_col_06_03_12" class="tire_segment" pos="-1.175000 -2.275000 0" euler="0 0 1.1780972450961724"/>
+    <geom name="tire_col_06_03_13" class="tire_segment" pos="-1.175000 -2.275000 0" euler="0 0 1.2762720155208536"/>
+    <geom name="tire_col_06_03_14" class="tire_segment" pos="-1.175000 -2.275000 0" euler="0 0 1.3744467859455345"/>
+    <geom name="tire_col_06_03_15" class="tire_segment" pos="-1.175000 -2.275000 0" euler="0 0 1.4726215563702154"/>
+    <geom name="tire_col_06_03_16" class="tire_segment" pos="-1.175000 -2.275000 0" euler="0 0 1.5707963267948966"/>
+    <geom name="tire_col_06_03_17" class="tire_segment" pos="-1.175000 -2.275000 0" euler="0 0 1.6689710972195777"/>
+    <geom name="tire_col_06_03_18" class="tire_segment" pos="-1.175000 -2.275000 0" euler="0 0 1.7671458676442586"/>
+    <geom name="tire_col_06_03_19" class="tire_segment" pos="-1.175000 -2.275000 0" euler="0 0 1.8653206380689396"/>
+    <geom name="tire_col_06_03_20" class="tire_segment" pos="-1.175000 -2.275000 0" euler="0 0 1.9634954084936207"/>
+    <geom name="tire_col_06_03_21" class="tire_segment" pos="-1.175000 -2.275000 0" euler="0 0 2.0616701789183018"/>
+    <geom name="tire_col_06_03_22" class="tire_segment" pos="-1.175000 -2.275000 0" euler="0 0 2.1598449493429825"/>
+    <geom name="tire_col_06_03_23" class="tire_segment" pos="-1.175000 -2.275000 0" euler="0 0 2.2580197197676637"/>
+    <geom name="tire_col_06_03_24" class="tire_segment" pos="-1.175000 -2.275000 0" euler="0 0 2.3561944901923448"/>
+    <geom name="tire_col_06_03_25" class="tire_segment" pos="-1.175000 -2.275000 0" euler="0 0 2.454369260617026"/>
+    <geom name="tire_col_06_03_26" class="tire_segment" pos="-1.175000 -2.275000 0" euler="0 0 2.5525440310417071"/>
+    <geom name="tire_col_06_03_27" class="tire_segment" pos="-1.175000 -2.275000 0" euler="0 0 2.6507188014663878"/>
+    <geom name="tire_col_06_03_28" class="tire_segment" pos="-1.175000 -2.275000 0" euler="0 0 2.748893571891069"/>
+    <geom name="tire_col_06_03_29" class="tire_segment" pos="-1.175000 -2.275000 0" euler="0 0 2.8470683423157501"/>
+    <geom name="tire_col_06_03_30" class="tire_segment" pos="-1.175000 -2.275000 0" euler="0 0 2.9452431127404308"/>
+    <geom name="tire_col_06_03_31" class="tire_segment" pos="-1.175000 -2.275000 0" euler="0 0 3.043417883165112"/>
+    <geom name="tire_col_06_03_32" class="tire_segment" pos="-1.175000 -2.275000 0" euler="0 0 3.1415926535897931"/>
+    <geom name="tire_col_06_03_33" class="tire_segment" pos="-1.175000 -2.275000 0" euler="0 0 3.2397674240144743"/>
+    <geom name="tire_col_06_03_34" class="tire_segment" pos="-1.175000 -2.275000 0" euler="0 0 3.3379421944391554"/>
+    <geom name="tire_col_06_03_35" class="tire_segment" pos="-1.175000 -2.275000 0" euler="0 0 3.4361169648638361"/>
+    <geom name="tire_col_06_03_36" class="tire_segment" pos="-1.175000 -2.275000 0" euler="0 0 3.5342917352885173"/>
+    <geom name="tire_col_06_03_37" class="tire_segment" pos="-1.175000 -2.275000 0" euler="0 0 3.6324665057131984"/>
+    <geom name="tire_col_06_03_38" class="tire_segment" pos="-1.175000 -2.275000 0" euler="0 0 3.7306412761378791"/>
+    <geom name="tire_col_06_03_39" class="tire_segment" pos="-1.175000 -2.275000 0" euler="0 0 3.8288160465625602"/>
+    <geom name="tire_col_06_03_40" class="tire_segment" pos="-1.175000 -2.275000 0" euler="0 0 3.9269908169872414"/>
+    <geom name="tire_col_06_03_41" class="tire_segment" pos="-1.175000 -2.275000 0" euler="0 0 4.0251655874119221"/>
+    <geom name="tire_col_06_03_42" class="tire_segment" pos="-1.175000 -2.275000 0" euler="0 0 4.1233403578366037"/>
+    <geom name="tire_col_06_03_43" class="tire_segment" pos="-1.175000 -2.275000 0" euler="0 0 4.2215151282612844"/>
+    <geom name="tire_col_06_03_44" class="tire_segment" pos="-1.175000 -2.275000 0" euler="0 0 4.3196898986859651"/>
+    <geom name="tire_col_06_03_45" class="tire_segment" pos="-1.175000 -2.275000 0" euler="0 0 4.4178646691106467"/>
+    <geom name="tire_col_06_03_46" class="tire_segment" pos="-1.175000 -2.275000 0" euler="0 0 4.5160394395353274"/>
+    <geom name="tire_col_06_03_47" class="tire_segment" pos="-1.175000 -2.275000 0" euler="0 0 4.614214209960009"/>
+    <geom name="tire_col_06_03_48" class="tire_segment" pos="-1.175000 -2.275000 0" euler="0 0 4.7123889803846897"/>
+    <geom name="tire_col_06_03_49" class="tire_segment" pos="-1.175000 -2.275000 0" euler="0 0 4.8105637508093704"/>
+    <geom name="tire_col_06_03_50" class="tire_segment" pos="-1.175000 -2.275000 0" euler="0 0 4.908738521234052"/>
+    <geom name="tire_col_06_03_51" class="tire_segment" pos="-1.175000 -2.275000 0" euler="0 0 5.0069132916587327"/>
+    <geom name="tire_col_06_03_52" class="tire_segment" pos="-1.175000 -2.275000 0" euler="0 0 5.1050880620834143"/>
+    <geom name="tire_col_06_03_53" class="tire_segment" pos="-1.175000 -2.275000 0" euler="0 0 5.203262832508095"/>
+    <geom name="tire_col_06_03_54" class="tire_segment" pos="-1.175000 -2.275000 0" euler="0 0 5.3014376029327757"/>
+    <geom name="tire_col_06_03_55" class="tire_segment" pos="-1.175000 -2.275000 0" euler="0 0 5.3996123733574573"/>
+    <geom name="tire_col_06_03_56" class="tire_segment" pos="-1.175000 -2.275000 0" euler="0 0 5.497787143782138"/>
+    <geom name="tire_col_06_03_57" class="tire_segment" pos="-1.175000 -2.275000 0" euler="0 0 5.5959619142068187"/>
+    <geom name="tire_col_06_03_58" class="tire_segment" pos="-1.175000 -2.275000 0" euler="0 0 5.6941366846315002"/>
+    <geom name="tire_col_06_03_59" class="tire_segment" pos="-1.175000 -2.275000 0" euler="0 0 5.7923114550561809"/>
+    <geom name="tire_col_06_03_60" class="tire_segment" pos="-1.175000 -2.275000 0" euler="0 0 5.8904862254808616"/>
+    <geom name="tire_col_06_03_61" class="tire_segment" pos="-1.175000 -2.275000 0" euler="0 0 5.9886609959055432"/>
+    <geom name="tire_col_06_03_62" class="tire_segment" pos="-1.175000 -2.275000 0" euler="0 0 6.0868357663302239"/>
+    <geom name="tire_col_06_03_63" class="tire_segment" pos="-1.175000 -2.275000 0" euler="0 0 6.1850105367549055"/>
+    <geom name="stairs_07_00" type="box" size="0.16 0.4 0.06" rgba="0.2 0.5 0.2 1" friction="0.8 0.1 0.1" pos="-4.16 -2 0.06" euler="0 0 3.14159" />
+    <geom name="stairs_07_01" type="box" size="0.16 0.4 0.12" rgba="0.2 0.5 0.2 1" friction="0.8 0.1 0.1" pos="-4.48 -2 0.12" euler="0 0 3.14159" />
+    <geom name="platform_08" type="box" size="0.4 0.4 0.18" rgba="0.2 0.5 0.2 1" friction="0.8 0.1 0.1" pos="-5.04 -2 0.18" />
+    <geom name="platform_09" type="box" size="0.4 0.4 0.18" rgba="0.2 0.5 0.2 1" friction="0.8 0.1 0.1" pos="-6.20 -2 0.18" />
+    <geom name="ramp_10" type="mesh" mesh="ramp_10_mesh" rgba="0.2 0.5 0.2 1" friction="0.8 0.1 0.1" pos="-6.20 -1.1055 0" euler="0 0 4.71239" />
+<!-- ===== 限高框架：内高 290mm，内宽 800mm，内长 800mm ===== -->
+<!-- 4 根竖直立柱 -->
+<geom name="limit_frame_pillar_0" type="box" size="0.02 0.02 0.145" pos="1.42  -1.6 0.145" rgba="1.0 0.7 0.0 1" friction="0.8 0.1 0.1"/>
+<geom name="limit_frame_pillar_1" type="box" size="0.02 0.02 0.145" pos="0.58  -1.6 0.145" rgba="1.0 0.7 0.0 1" friction="0.8 0.1 0.1"/>
+<geom name="limit_frame_pillar_2" type="box" size="0.02 0.02 0.145" pos="1.42 -2.44 0.145" rgba="1.0 0.7 0.0 1" friction="0.8 0.1 0.1"/>
+<geom name="limit_frame_pillar_3" type="box" size="0.02 0.02 0.145" pos="0.58 -2.44 0.145" rgba="1.0 0.7 0.0 1" friction="0.8 0.1 0.1"/>
+<!-- 4 根顶部横梁 -->
+<geom name="limit_frame_beam_x0" type="box" size="0.44 0.02 0.02" pos="1.00  -1.6 0.31" rgba="1.0 0.7 0.0 1" friction="0.8 0.1 0.1"/>
+<geom name="limit_frame_beam_x1" type="box" size="0.44 0.02 0.02" pos="1.00  -2.44 0.31" rgba="1.0 0.7 0.0 1" friction="0.8 0.1 0.1"/>
+<geom name="limit_frame_beam_y0" type="box" size="0.02 0.44 0.02" pos="1.42  -2.02 0.31" rgba="1.0 0.7 0.0 1" friction="0.8 0.1 0.1"/>
+<geom name="limit_frame_beam_y1" type="box" size="0.02 0.44 0.02" pos="0.58  -2.02 0.31" rgba="1.0 0.7 0.0 1" friction="0.8 0.1 0.1"/>
+     <geom name="limit_frame_beam_mid"     type="box" size="0.02 0.42 0.02"   pos="1.00 -2.02 0.31"  rgba="1.0 0.7 0.0 1" friction="0.8 0.1 0.1"/>
+    <geom name="limit_frame_mid_pillar_0" type="box" size="0.02 0.02 0.145" pos="1.00  -1.6 0.145" rgba="1.0 0.7 0.0 1" friction="0.8 0.1 0.1"/>
+    <geom name="limit_frame_mid_pillar_1" type="box" size="0.02 0.02 0.145" pos="1.00 -2.44 0.145" rgba="1.0 0.7 0.0 1" friction="0.8 0.1 0.1"/>
+    
+    <!-- ===== 镜像 L 形绕桩区（整体偏移 +6.0, -2.0） ===== -->
+    <!-- 水平向 -X 共 4 桩，竖直向 +Y 额外 2 桩，总 6 桩 -->
+    <!-- 桩径 100mm，桩高 600mm，中心距 900mm；圆柱半高和中心 z 均为 0.30m，底部贴地。 -->
+    <geom name="L_pile_corner" type="cylinder" pos=" 6.0 -2.0 0.30" size="0.05 0.30" rgba="0.2 0.5 0.2 1" friction="0.8 0.1 0.1"/>
+    <geom name="L_pile_negX1" type="cylinder" pos=" 5.1 -2.0 0.30" size="0.05 0.30" rgba="0.2 0.5 0.2 1" friction="0.8 0.1 0.1"/>
+    <geom name="L_pile_negX2" type="cylinder" pos=" 4.2 -2.0 0.30" size="0.05 0.30" rgba="0.2 0.5 0.2 1" friction="0.8 0.1 0.1"/>
+    <geom name="L_pile_negX3" type="cylinder" pos=" 3.3 -2.0 0.30" size="0.05 0.30" rgba="0.2 0.5 0.2 1" friction="0.8 0.1 0.1"/>
+    <geom name="L_pile_posY1" type="cylinder" pos=" 6.0 -1.1 0.30" size="0.05 0.30" rgba="0.2 0.5 0.2 1" friction="0.8 0.1 0.1"/>
+    <geom name="L_pile_posY2" type="cylinder" pos=" 6.0 -0.2 0.30" size="0.05 0.30" rgba="0.2 0.5 0.2 1" friction="0.8 0.1 0.1"/>
+
+    <!-- ===== 必达区 A：水平端外侧，中心 (2.85, -2.0)，直径 300mm 红色虚线圆 ===== -->
+    <geom name="L_reach_A_00" type="box" pos=" 3.0000 -2.0000 0.0020" size="0.0388 0.0100 0.0020" euler="0 0 1.5708" rgba="1 0 0 1"/>
+    <geom name="L_reach_A_01" type="box" pos=" 2.9799 -1.9250 0.0020" size="0.0388 0.0100 0.0020" euler="0 0 2.0944" rgba="1 0 0 1"/>
+    <geom name="L_reach_A_02" type="box" pos=" 2.9250 -1.8701 0.0020" size="0.0388 0.0100 0.0020" euler="0 0 2.61799" rgba="1 0 0 1"/>
+    <geom name="L_reach_A_03" type="box" pos=" 2.8500 -1.8500 0.0020" size="0.0388 0.0100 0.0020" euler="0 0 3.14159" rgba="1 0 0 1"/>
+    <geom name="L_reach_A_04" type="box" pos=" 2.7750 -1.8701 0.0020" size="0.0388 0.0100 0.0020" euler="0 0 3.66519" rgba="1 0 0 1"/>
+    <geom name="L_reach_A_05" type="box" pos=" 2.7201 -1.9250 0.0020" size="0.0388 0.0100 0.0020" euler="0 0 4.18879" rgba="1 0 0 1"/>
+    <geom name="L_reach_A_06" type="box" pos=" 2.7000 -2.0000 0.0020" size="0.0388 0.0100 0.0020" euler="0 0 4.71239" rgba="1 0 0 1"/>
+    <geom name="L_reach_A_07" type="box" pos=" 2.7201 -2.0750 0.0020" size="0.0388 0.0100 0.0020" euler="0 0 5.23599" rgba="1 0 0 1"/>
+    <geom name="L_reach_A_08" type="box" pos=" 2.7750 -2.1299 0.0020" size="0.0388 0.0100 0.0020" euler="0 0 5.75959" rgba="1 0 0 1"/>
+    <geom name="L_reach_A_09" type="box" pos=" 2.8500 -2.1500 0.0020" size="0.0388 0.0100 0.0020" euler="0 0 6.28318" rgba="1 0 0 1"/>
+    <geom name="L_reach_A_10" type="box" pos=" 2.9250 -2.1299 0.0020" size="0.0388 0.0100 0.0020" euler="0 0 6.80678" rgba="1 0 0 1"/>
+    <geom name="L_reach_A_11" type="box" pos=" 2.9799 -2.0750 0.0020" size="0.0388 0.0100 0.0020" euler="0 0 7.33038" rgba="1 0 0 1"/>
+
+    <!-- ===== 必达区 B：竖直端外侧，中心 (6.0, 0.25)，直径 300mm 红色虚线圆 ===== -->
+    <geom name="L_reach_B_00" type="box" pos=" 6.1500  0.2500 0.0020" size="0.0388 0.0100 0.0020" euler="0 0 1.5708" rgba="1 0 0 1"/>
+    <geom name="L_reach_B_01" type="box" pos=" 6.1299  0.3250 0.0020" size="0.0388 0.0100 0.0020" euler="0 0 2.0944" rgba="1 0 0 1"/>
+    <geom name="L_reach_B_02" type="box" pos=" 6.0750  0.3799 0.0020" size="0.0388 0.0100 0.0020" euler="0 0 2.61799" rgba="1 0 0 1"/>
+    <geom name="L_reach_B_03" type="box" pos=" 6.0000  0.4000 0.0020" size="0.0388 0.0100 0.0020" euler="0 0 3.14159" rgba="1 0 0 1"/>
+    <geom name="L_reach_B_04" type="box" pos=" 5.9250  0.3799 0.0020" size="0.0388 0.0100 0.0020" euler="0 0 3.66519" rgba="1 0 0 1"/>
+    <geom name="L_reach_B_05" type="box" pos=" 5.8701  0.3250 0.0020" size="0.0388 0.0100 0.0020" euler="0 0 4.18879" rgba="1 0 0 1"/>
+    <geom name="L_reach_B_06" type="box" pos=" 5.8500  0.2500 0.0020" size="0.0388 0.0100 0.0020" euler="0 0 4.71239" rgba="1 0 0 1"/>
+    <geom name="L_reach_B_07" type="box" pos=" 5.8701  0.1750 0.0020" size="0.0388 0.0100 0.0020" euler="0 0 5.23599" rgba="1 0 0 1"/>
+    <geom name="L_reach_B_08" type="box" pos=" 5.9250  0.1201 0.0020" size="0.0388 0.0100 0.0020" euler="0 0 5.75959" rgba="1 0 0 1"/>
+    <geom name="L_reach_B_09" type="box" pos=" 6.0000  0.1000 0.0020" size="0.0388 0.0100 0.0020" euler="0 0 6.28318" rgba="1 0 0 1"/>
+    <geom name="L_reach_B_10" type="box" pos=" 6.0750  0.1201 0.0020" size="0.0388 0.0100 0.0020" euler="0 0 6.80678" rgba="1 0 0 1"/>
+    <geom name="L_reach_B_11" type="box" pos=" 6.1299  0.1750 0.0020" size="0.0388 0.0100 0.0020" euler="0 0 7.33038" rgba="1 0 0 1"/>
+
+    <!-- ===== 必达区 C：拐角外侧，中心 (6.3182, -2.3182)，直径 300mm 红色虚线圆 ===== -->
+    <geom name="L_reach_C_00" type="box" pos=" 6.4682 -2.3182 0.0020" size="0.0388 0.0100 0.0020" euler="0 0 1.5708" rgba="1 0 0 1"/>
+    <geom name="L_reach_C_01" type="box" pos=" 6.4481 -2.2432 0.0020" size="0.0388 0.0100 0.0020" euler="0 0 2.0944" rgba="1 0 0 1"/>
+    <geom name="L_reach_C_02" type="box" pos=" 6.3932 -2.1883 0.0020" size="0.0388 0.0100 0.0020" euler="0 0 2.61799" rgba="1 0 0 1"/>
+    <geom name="L_reach_C_03" type="box" pos=" 6.3182 -2.1682 0.0020" size="0.0388 0.0100 0.0020" euler="0 0 3.14159" rgba="1 0 0 1"/>
+    <geom name="L_reach_C_04" type="box" pos=" 6.2432 -2.1883 0.0020" size="0.0388 0.0100 0.0020" euler="0 0 3.66519" rgba="1 0 0 1"/>
+    <geom name="L_reach_C_05" type="box" pos=" 6.1883 -2.2432 0.0020" size="0.0388 0.0100 0.0020" euler="0 0 4.18879" rgba="1 0 0 1"/>
+    <geom name="L_reach_C_06" type="box" pos=" 6.1682 -2.3182 0.0020" size="0.0388 0.0100 0.0020" euler="0 0 4.71239" rgba="1 0 0 1"/>
+    <geom name="L_reach_C_07" type="box" pos=" 6.1883 -2.3932 0.0020" size="0.0388 0.0100 0.0020" euler="0 0 5.23599" rgba="1 0 0 1"/>
+    <geom name="L_reach_C_08" type="box" pos=" 6.2432 -2.4481 0.0020" size="0.0388 0.0100 0.0020" euler="0 0 5.75959" rgba="1 0 0 1"/>
+    <geom name="L_reach_C_09" type="box" pos=" 6.3182 -2.4682 0.0020" size="0.0388 0.0100 0.0020" euler="0 0 6.28318" rgba="1 0 0 1"/>
+    <geom name="L_reach_C_10" type="box" pos=" 6.3932 -2.4481 0.0020" size="0.0388 0.0100 0.0020" euler="0 0 6.80678" rgba="1 0 0 1"/>
+    <geom name="L_reach_C_11" type="box" pos=" 6.4481 -2.3932 0.0020" size="0.0388 0.0100 0.0020" euler="0 0 7.33038" rgba="1 0 0 1"/>
+<geom name="pit_wall_left" type="box" pos="-6.6875 1.4500 0.0750" size="0.0125 1.0000 0.0750" rgba="0.2 0.5 0.2 1"/>
+<geom name="pit_wall_top" type="box" pos="-5.7000 2.4375 0.0750" size="1.0000 0.0125 0.0750" rgba="0.2 0.5 0.2 1"/>
+<geom name="pit_wall_right_top" type="box" pos="-4.7125 1.9500 0.0750" size="0.0125 0.5000 0.0750" rgba="0.2 0.5 0.2 1"/>
+<geom name="pit_wall_inner" type="box" pos="-5.2000 1.4625 0.0750" size="0.5000 0.0125 0.0750" rgba="0.2 0.5 0.2 1"/>
+<geom name="pit_wall_right_bot" type="box" pos="-5.7125 0.9500 0.0750" size="0.0125 0.5000 0.0750" rgba="0.2 0.5 0.2 1"/>
+<geom name="pit_wall_bot" type="box" pos="-6.2000 0.4625 0.0750" size="0.5000 0.0125 0.0750" rgba="0.2 0.5 0.2 1"/>
+<geom name="pit_separator" type="box" pos="-6.2000 1.9500 0.0750" size="0.7071 0.0125 0.0750" euler="0 0 -0.785398" rgba="0.2 0.5 0.2 1"/>
+    <geom name="gravel_0125_1925" type="box" pos="-6.5500 2.4000 0.0508" size="0.0250 0.0250 0.0508" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_0175_1875" type="box" pos="-6.5000 2.3500 0.0513" size="0.0250 0.0250 0.0513" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_0175_1925" type="box" pos="-6.5000 2.4000 0.0561" size="0.0250 0.0250 0.0561" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_0225_1825" type="box" pos="-6.4500 2.3000 0.0516" size="0.0250 0.0250 0.0516" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_0225_1875" type="box" pos="-6.4500 2.3500 0.0635" size="0.0250 0.0250 0.0635" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_0225_1925" type="box" pos="-6.4500 2.4000 0.0506" size="0.0250 0.0250 0.0506" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_0275_1775" type="box" pos="-6.4000 2.2500 0.0580" size="0.0250 0.0250 0.0580" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_0275_1825" type="box" pos="-6.4000 2.3000 0.0550" size="0.0250 0.0250 0.0550" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_0275_1875" type="box" pos="-6.4000 2.3500 0.0628" size="0.0250 0.0250 0.0628" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_0275_1925" type="box" pos="-6.4000 2.4000 0.0524" size="0.0250 0.0250 0.0524" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_0325_1725" type="box" pos="-6.3500 2.2000 0.0551" size="0.0250 0.0250 0.0551" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_0325_1775" type="box" pos="-6.3500 2.2500 0.0550" size="0.0250 0.0250 0.0550" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_0325_1825" type="box" pos="-6.3500 2.3000 0.0537" size="0.0250 0.0250 0.0537" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_0325_1875" type="box" pos="-6.3500 2.3500 0.0500" size="0.0250 0.0250 0.0500" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_0325_1925" type="box" pos="-6.3500 2.4000 0.0565" size="0.0250 0.0250 0.0565" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_0375_1675" type="box" pos="-6.3000 2.1500 0.0513" size="0.0250 0.0250 0.0513" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_0375_1725" type="box" pos="-6.3000 2.2000 0.0590" size="0.0250 0.0250 0.0590" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_0375_1775" type="box" pos="-6.3000 2.2500 0.0510" size="0.0250 0.0250 0.0510" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_0375_1825" type="box" pos="-6.3000 2.3000 0.0547" size="0.0250 0.0250 0.0547" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_0375_1875" type="box" pos="-6.3000 2.3500 0.0567" size="0.0250 0.0250 0.0567" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_0375_1925" type="box" pos="-6.3000 2.4000 0.0636" size="0.0250 0.0250 0.0636" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_0425_1625" type="box" pos="-6.2500 2.1000 0.0514" size="0.0250 0.0250 0.0514" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_0425_1675" type="box" pos="-6.2500 2.1500 0.0521" size="0.0250 0.0250 0.0521" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_0425_1725" type="box" pos="-6.2500 2.2000 0.0619" size="0.0250 0.0250 0.0619" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_0425_1775" type="box" pos="-6.2500 2.2500 0.0503" size="0.0250 0.0250 0.0503" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_0425_1825" type="box" pos="-6.2500 2.3000 0.0637" size="0.0250 0.0250 0.0637" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_0425_1875" type="box" pos="-6.2500 2.3500 0.0586" size="0.0250 0.0250 0.0586" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_0425_1925" type="box" pos="-6.2500 2.4000 0.0540" size="0.0250 0.0250 0.0540" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_0475_1575" type="box" pos="-6.2000 2.0500 0.0626" size="0.0250 0.0250 0.0626" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_0475_1625" type="box" pos="-6.2000 2.1000 0.0615" size="0.0250 0.0250 0.0615" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_0475_1675" type="box" pos="-6.2000 2.1500 0.0552" size="0.0250 0.0250 0.0552" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_0475_1725" type="box" pos="-6.2000 2.2000 0.0620" size="0.0250 0.0250 0.0620" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_0475_1775" type="box" pos="-6.2000 2.2500 0.0531" size="0.0250 0.0250 0.0531" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_0475_1825" type="box" pos="-6.2000 2.3000 0.0591" size="0.0250 0.0250 0.0591" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_0475_1875" type="box" pos="-6.2000 2.3500 0.0579" size="0.0250 0.0250 0.0579" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_0475_1925" type="box" pos="-6.2000 2.4000 0.0621" size="0.0250 0.0250 0.0621" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_0525_1525" type="box" pos="-6.1500 2.0000 0.0547" size="0.0250 0.0250 0.0547" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_0525_1575" type="box" pos="-6.1500 2.0500 0.0560" size="0.0250 0.0250 0.0560" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_0525_1625" type="box" pos="-6.1500 2.1000 0.0615" size="0.0250 0.0250 0.0615" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_0525_1675" type="box" pos="-6.1500 2.1500 0.0577" size="0.0250 0.0250 0.0577" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_0525_1725" type="box" pos="-6.1500 2.2000 0.0603" size="0.0250 0.0250 0.0603" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_0525_1775" type="box" pos="-6.1500 2.2500 0.0596" size="0.0250 0.0250 0.0596" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_0525_1825" type="box" pos="-6.1500 2.3000 0.0600" size="0.0250 0.0250 0.0600" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_0525_1875" type="box" pos="-6.1500 2.3500 0.0634" size="0.0250 0.0250 0.0634" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_0525_1925" type="box" pos="-6.1500 2.4000 0.0573" size="0.0250 0.0250 0.0573" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_0575_1475" type="box" pos="-6.1000 1.9500 0.0600" size="0.0250 0.0250 0.0600" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_0575_1525" type="box" pos="-6.1000 2.0000 0.0556" size="0.0250 0.0250 0.0556" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_0575_1575" type="box" pos="-6.1000 2.0500 0.0505" size="0.0250 0.0250 0.0505" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_0575_1625" type="box" pos="-6.1000 2.1000 0.0613" size="0.0250 0.0250 0.0613" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_0575_1675" type="box" pos="-6.1000 2.1500 0.0527" size="0.0250 0.0250 0.0527" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_0575_1725" type="box" pos="-6.1000 2.2000 0.0623" size="0.0250 0.0250 0.0623" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_0575_1775" type="box" pos="-6.1000 2.2500 0.0637" size="0.0250 0.0250 0.0637" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_0575_1825" type="box" pos="-6.1000 2.3000 0.0599" size="0.0250 0.0250 0.0599" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_0575_1875" type="box" pos="-6.1000 2.3500 0.0526" size="0.0250 0.0250 0.0526" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_0575_1925" type="box" pos="-6.1000 2.4000 0.0551" size="0.0250 0.0250 0.0551" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_0625_1425" type="box" pos="-6.0500 1.9000 0.0559" size="0.0250 0.0250 0.0559" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_0625_1475" type="box" pos="-6.0500 1.9500 0.0511" size="0.0250 0.0250 0.0511" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_0625_1525" type="box" pos="-6.0500 2.0000 0.0569" size="0.0250 0.0250 0.0569" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_0625_1575" type="box" pos="-6.0500 2.0500 0.0586" size="0.0250 0.0250 0.0586" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_0625_1625" type="box" pos="-6.0500 2.1000 0.0550" size="0.0250 0.0250 0.0550" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_0625_1675" type="box" pos="-6.0500 2.1500 0.0528" size="0.0250 0.0250 0.0528" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_0625_1725" type="box" pos="-6.0500 2.2000 0.0513" size="0.0250 0.0250 0.0513" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_0625_1775" type="box" pos="-6.0500 2.2500 0.0594" size="0.0250 0.0250 0.0594" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_0625_1825" type="box" pos="-6.0500 2.3000 0.0502" size="0.0250 0.0250 0.0502" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_0625_1875" type="box" pos="-6.0500 2.3500 0.0553" size="0.0250 0.0250 0.0553" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_0625_1925" type="box" pos="-6.0500 2.4000 0.0534" size="0.0250 0.0250 0.0534" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_0675_1375" type="box" pos="-6.0000 1.8500 0.0580" size="0.0250 0.0250 0.0580" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_0675_1425" type="box" pos="-6.0000 1.9000 0.0609" size="0.0250 0.0250 0.0609" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_0675_1475" type="box" pos="-6.0000 1.9500 0.0636" size="0.0250 0.0250 0.0636" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_0675_1525" type="box" pos="-6.0000 2.0000 0.0596" size="0.0250 0.0250 0.0596" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_0675_1575" type="box" pos="-6.0000 2.0500 0.0649" size="0.0250 0.0250 0.0649" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_0675_1625" type="box" pos="-6.0000 2.1000 0.0645" size="0.0250 0.0250 0.0645" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_0675_1675" type="box" pos="-6.0000 2.1500 0.0594" size="0.0250 0.0250 0.0594" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_0675_1725" type="box" pos="-6.0000 2.2000 0.0535" size="0.0250 0.0250 0.0535" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_0675_1775" type="box" pos="-6.0000 2.2500 0.0573" size="0.0250 0.0250 0.0573" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_0675_1825" type="box" pos="-6.0000 2.3000 0.0527" size="0.0250 0.0250 0.0527" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_0675_1875" type="box" pos="-6.0000 2.3500 0.0649" size="0.0250 0.0250 0.0649" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_0675_1925" type="box" pos="-6.0000 2.4000 0.0567" size="0.0250 0.0250 0.0567" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_0725_1325" type="box" pos="-5.9500 1.8000 0.0613" size="0.0250 0.0250 0.0613" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_0725_1375" type="box" pos="-5.9500 1.8500 0.0507" size="0.0250 0.0250 0.0507" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_0725_1425" type="box" pos="-5.9500 1.9000 0.0520" size="0.0250 0.0250 0.0520" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_0725_1475" type="box" pos="-5.9500 1.9500 0.0529" size="0.0250 0.0250 0.0529" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_0725_1525" type="box" pos="-5.9500 2.0000 0.0538" size="0.0250 0.0250 0.0538" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_0725_1575" type="box" pos="-5.9500 2.0500 0.0553" size="0.0250 0.0250 0.0553" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_0725_1625" type="box" pos="-5.9500 2.1000 0.0541" size="0.0250 0.0250 0.0541" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_0725_1675" type="box" pos="-5.9500 2.1500 0.0565" size="0.0250 0.0250 0.0565" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_0725_1725" type="box" pos="-5.9500 2.2000 0.0563" size="0.0250 0.0250 0.0563" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_0725_1775" type="box" pos="-5.9500 2.2500 0.0516" size="0.0250 0.0250 0.0516" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_0725_1825" type="box" pos="-5.9500 2.3000 0.0509" size="0.0250 0.0250 0.0509" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_0725_1875" type="box" pos="-5.9500 2.3500 0.0553" size="0.0250 0.0250 0.0553" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_0725_1925" type="box" pos="-5.9500 2.4000 0.0513" size="0.0250 0.0250 0.0513" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_0775_1275" type="box" pos="-5.9000 1.7500 0.0565" size="0.0250 0.0250 0.0565" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_0775_1325" type="box" pos="-5.9000 1.8000 0.0501" size="0.0250 0.0250 0.0501" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_0775_1375" type="box" pos="-5.9000 1.8500 0.0580" size="0.0250 0.0250 0.0580" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_0775_1425" type="box" pos="-5.9000 1.9000 0.0511" size="0.0250 0.0250 0.0511" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_0775_1475" type="box" pos="-5.9000 1.9500 0.0604" size="0.0250 0.0250 0.0604" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_0775_1525" type="box" pos="-5.9000 2.0000 0.0561" size="0.0250 0.0250 0.0561" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_0775_1575" type="box" pos="-5.9000 2.0500 0.0648" size="0.0250 0.0250 0.0648" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_0775_1625" type="box" pos="-5.9000 2.1000 0.0539" size="0.0250 0.0250 0.0539" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_0775_1675" type="box" pos="-5.9000 2.1500 0.0571" size="0.0250 0.0250 0.0571" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_0775_1725" type="box" pos="-5.9000 2.2000 0.0613" size="0.0250 0.0250 0.0613" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_0775_1775" type="box" pos="-5.9000 2.2500 0.0550" size="0.0250 0.0250 0.0550" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_0775_1825" type="box" pos="-5.9000 2.3000 0.0552" size="0.0250 0.0250 0.0552" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_0775_1875" type="box" pos="-5.9000 2.3500 0.0596" size="0.0250 0.0250 0.0596" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_0775_1925" type="box" pos="-5.9000 2.4000 0.0645" size="0.0250 0.0250 0.0645" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_0825_1225" type="box" pos="-5.8500 1.7000 0.0633" size="0.0250 0.0250 0.0633" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_0825_1275" type="box" pos="-5.8500 1.7500 0.0563" size="0.0250 0.0250 0.0563" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_0825_1325" type="box" pos="-5.8500 1.8000 0.0608" size="0.0250 0.0250 0.0608" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_0825_1375" type="box" pos="-5.8500 1.8500 0.0602" size="0.0250 0.0250 0.0602" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_0825_1425" type="box" pos="-5.8500 1.9000 0.0556" size="0.0250 0.0250 0.0556" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_0825_1475" type="box" pos="-5.8500 1.9500 0.0535" size="0.0250 0.0250 0.0535" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_0825_1525" type="box" pos="-5.8500 2.0000 0.0512" size="0.0250 0.0250 0.0512" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_0825_1575" type="box" pos="-5.8500 2.0500 0.0632" size="0.0250 0.0250 0.0632" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_0825_1625" type="box" pos="-5.8500 2.1000 0.0509" size="0.0250 0.0250 0.0509" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_0825_1675" type="box" pos="-5.8500 2.1500 0.0578" size="0.0250 0.0250 0.0578" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_0825_1725" type="box" pos="-5.8500 2.2000 0.0581" size="0.0250 0.0250 0.0581" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_0825_1775" type="box" pos="-5.8500 2.2500 0.0522" size="0.0250 0.0250 0.0522" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_0825_1825" type="box" pos="-5.8500 2.3000 0.0598" size="0.0250 0.0250 0.0598" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_0825_1875" type="box" pos="-5.8500 2.3500 0.0637" size="0.0250 0.0250 0.0637" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_0825_1925" type="box" pos="-5.8500 2.4000 0.0616" size="0.0250 0.0250 0.0616" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_0875_1175" type="box" pos="-5.8000 1.6500 0.0558" size="0.0250 0.0250 0.0558" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_0875_1225" type="box" pos="-5.8000 1.7000 0.0519" size="0.0250 0.0250 0.0519" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_0875_1275" type="box" pos="-5.8000 1.7500 0.0646" size="0.0250 0.0250 0.0646" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_0875_1325" type="box" pos="-5.8000 1.8000 0.0578" size="0.0250 0.0250 0.0578" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_0875_1375" type="box" pos="-5.8000 1.8500 0.0594" size="0.0250 0.0250 0.0594" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_0875_1425" type="box" pos="-5.8000 1.9000 0.0620" size="0.0250 0.0250 0.0620" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_0875_1475" type="box" pos="-5.8000 1.9500 0.0558" size="0.0250 0.0250 0.0558" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_0875_1525" type="box" pos="-5.8000 2.0000 0.0509" size="0.0250 0.0250 0.0509" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_0875_1575" type="box" pos="-5.8000 2.0500 0.0520" size="0.0250 0.0250 0.0520" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_0875_1625" type="box" pos="-5.8000 2.1000 0.0600" size="0.0250 0.0250 0.0600" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_0875_1675" type="box" pos="-5.8000 2.1500 0.0552" size="0.0250 0.0250 0.0552" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_0875_1725" type="box" pos="-5.8000 2.2000 0.0631" size="0.0250 0.0250 0.0631" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_0875_1775" type="box" pos="-5.8000 2.2500 0.0611" size="0.0250 0.0250 0.0611" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_0875_1825" type="box" pos="-5.8000 2.3000 0.0647" size="0.0250 0.0250 0.0647" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_0875_1875" type="box" pos="-5.8000 2.3500 0.0600" size="0.0250 0.0250 0.0600" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_0875_1925" type="box" pos="-5.8000 2.4000 0.0546" size="0.0250 0.0250 0.0546" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_0925_1125" type="box" pos="-5.7500 1.6000 0.0619" size="0.0250 0.0250 0.0619" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_0925_1175" type="box" pos="-5.7500 1.6500 0.0504" size="0.0250 0.0250 0.0504" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_0925_1225" type="box" pos="-5.7500 1.7000 0.0578" size="0.0250 0.0250 0.0578" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_0925_1275" type="box" pos="-5.7500 1.7500 0.0631" size="0.0250 0.0250 0.0631" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_0925_1325" type="box" pos="-5.7500 1.8000 0.0577" size="0.0250 0.0250 0.0577" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_0925_1375" type="box" pos="-5.7500 1.8500 0.0521" size="0.0250 0.0250 0.0521" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_0925_1425" type="box" pos="-5.7500 1.9000 0.0575" size="0.0250 0.0250 0.0575" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_0925_1475" type="box" pos="-5.7500 1.9500 0.0582" size="0.0250 0.0250 0.0582" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_0925_1525" type="box" pos="-5.7500 2.0000 0.0555" size="0.0250 0.0250 0.0555" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_0925_1575" type="box" pos="-5.7500 2.0500 0.0634" size="0.0250 0.0250 0.0634" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_0925_1625" type="box" pos="-5.7500 2.1000 0.0551" size="0.0250 0.0250 0.0551" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_0925_1675" type="box" pos="-5.7500 2.1500 0.0541" size="0.0250 0.0250 0.0541" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_0925_1725" type="box" pos="-5.7500 2.2000 0.0576" size="0.0250 0.0250 0.0576" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_0925_1775" type="box" pos="-5.7500 2.2500 0.0530" size="0.0250 0.0250 0.0530" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_0925_1825" type="box" pos="-5.7500 2.3000 0.0548" size="0.0250 0.0250 0.0548" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_0925_1875" type="box" pos="-5.7500 2.3500 0.0560" size="0.0250 0.0250 0.0560" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_0925_1925" type="box" pos="-5.7500 2.4000 0.0641" size="0.0250 0.0250 0.0641" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_0975_1075" type="box" pos="-5.7000 1.5500 0.0512" size="0.0250 0.0250 0.0512" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_0975_1125" type="box" pos="-5.7000 1.6000 0.0530" size="0.0250 0.0250 0.0530" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_0975_1175" type="box" pos="-5.7000 1.6500 0.0530" size="0.0250 0.0250 0.0530" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_0975_1225" type="box" pos="-5.7000 1.7000 0.0649" size="0.0250 0.0250 0.0649" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_0975_1275" type="box" pos="-5.7000 1.7500 0.0634" size="0.0250 0.0250 0.0634" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_0975_1325" type="box" pos="-5.7000 1.8000 0.0529" size="0.0250 0.0250 0.0529" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_0975_1375" type="box" pos="-5.7000 1.8500 0.0585" size="0.0250 0.0250 0.0585" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_0975_1425" type="box" pos="-5.7000 1.9000 0.0513" size="0.0250 0.0250 0.0513" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_0975_1475" type="box" pos="-5.7000 1.9500 0.0548" size="0.0250 0.0250 0.0548" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_0975_1525" type="box" pos="-5.7000 2.0000 0.0551" size="0.0250 0.0250 0.0551" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_0975_1575" type="box" pos="-5.7000 2.0500 0.0581" size="0.0250 0.0250 0.0581" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_0975_1625" type="box" pos="-5.7000 2.1000 0.0639" size="0.0250 0.0250 0.0639" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_0975_1675" type="box" pos="-5.7000 2.1500 0.0621" size="0.0250 0.0250 0.0621" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_0975_1725" type="box" pos="-5.7000 2.2000 0.0580" size="0.0250 0.0250 0.0580" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_0975_1775" type="box" pos="-5.7000 2.2500 0.0618" size="0.0250 0.0250 0.0618" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_0975_1825" type="box" pos="-5.7000 2.3000 0.0573" size="0.0250 0.0250 0.0573" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_0975_1875" type="box" pos="-5.7000 2.3500 0.0610" size="0.0250 0.0250 0.0610" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_0975_1925" type="box" pos="-5.7000 2.4000 0.0617" size="0.0250 0.0250 0.0617" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1025_1025" type="box" pos="-5.6500 1.5000 0.0539" size="0.0250 0.0250 0.0539" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1025_1075" type="box" pos="-5.6500 1.5500 0.0625" size="0.0250 0.0250 0.0625" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1025_1125" type="box" pos="-5.6500 1.6000 0.0587" size="0.0250 0.0250 0.0587" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1025_1175" type="box" pos="-5.6500 1.6500 0.0573" size="0.0250 0.0250 0.0573" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1025_1225" type="box" pos="-5.6500 1.7000 0.0559" size="0.0250 0.0250 0.0559" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1025_1275" type="box" pos="-5.6500 1.7500 0.0534" size="0.0250 0.0250 0.0534" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1025_1325" type="box" pos="-5.6500 1.8000 0.0575" size="0.0250 0.0250 0.0575" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1025_1375" type="box" pos="-5.6500 1.8500 0.0519" size="0.0250 0.0250 0.0519" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1025_1425" type="box" pos="-5.6500 1.9000 0.0595" size="0.0250 0.0250 0.0595" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1025_1475" type="box" pos="-5.6500 1.9500 0.0635" size="0.0250 0.0250 0.0635" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1025_1525" type="box" pos="-5.6500 2.0000 0.0619" size="0.0250 0.0250 0.0619" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1025_1575" type="box" pos="-5.6500 2.0500 0.0591" size="0.0250 0.0250 0.0591" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1025_1625" type="box" pos="-5.6500 2.1000 0.0574" size="0.0250 0.0250 0.0574" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1025_1675" type="box" pos="-5.6500 2.1500 0.0604" size="0.0250 0.0250 0.0604" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1025_1725" type="box" pos="-5.6500 2.2000 0.0518" size="0.0250 0.0250 0.0518" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1025_1775" type="box" pos="-5.6500 2.2500 0.0508" size="0.0250 0.0250 0.0508" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1025_1825" type="box" pos="-5.6500 2.3000 0.0629" size="0.0250 0.0250 0.0629" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1025_1875" type="box" pos="-5.6500 2.3500 0.0554" size="0.0250 0.0250 0.0554" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1025_1925" type="box" pos="-5.6500 2.4000 0.0600" size="0.0250 0.0250 0.0600" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1075_1025" type="box" pos="-5.6000 1.5000 0.0563" size="0.0250 0.0250 0.0563" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1075_1075" type="box" pos="-5.6000 1.5500 0.0554" size="0.0250 0.0250 0.0554" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1075_1125" type="box" pos="-5.6000 1.6000 0.0616" size="0.0250 0.0250 0.0616" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1075_1175" type="box" pos="-5.6000 1.6500 0.0551" size="0.0250 0.0250 0.0551" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1075_1225" type="box" pos="-5.6000 1.7000 0.0613" size="0.0250 0.0250 0.0613" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1075_1275" type="box" pos="-5.6000 1.7500 0.0623" size="0.0250 0.0250 0.0623" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1075_1325" type="box" pos="-5.6000 1.8000 0.0527" size="0.0250 0.0250 0.0527" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1075_1375" type="box" pos="-5.6000 1.8500 0.0647" size="0.0250 0.0250 0.0647" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1075_1425" type="box" pos="-5.6000 1.9000 0.0509" size="0.0250 0.0250 0.0509" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1075_1475" type="box" pos="-5.6000 1.9500 0.0562" size="0.0250 0.0250 0.0562" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1075_1525" type="box" pos="-5.6000 2.0000 0.0575" size="0.0250 0.0250 0.0575" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1075_1575" type="box" pos="-5.6000 2.0500 0.0624" size="0.0250 0.0250 0.0624" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1075_1625" type="box" pos="-5.6000 2.1000 0.0526" size="0.0250 0.0250 0.0526" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1075_1675" type="box" pos="-5.6000 2.1500 0.0584" size="0.0250 0.0250 0.0584" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1075_1725" type="box" pos="-5.6000 2.2000 0.0555" size="0.0250 0.0250 0.0555" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1075_1775" type="box" pos="-5.6000 2.2500 0.0638" size="0.0250 0.0250 0.0638" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1075_1825" type="box" pos="-5.6000 2.3000 0.0518" size="0.0250 0.0250 0.0518" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1075_1875" type="box" pos="-5.6000 2.3500 0.0540" size="0.0250 0.0250 0.0540" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1075_1925" type="box" pos="-5.6000 2.4000 0.0623" size="0.0250 0.0250 0.0623" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1125_1025" type="box" pos="-5.5500 1.5000 0.0548" size="0.0250 0.0250 0.0548" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1125_1075" type="box" pos="-5.5500 1.5500 0.0642" size="0.0250 0.0250 0.0642" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1125_1125" type="box" pos="-5.5500 1.6000 0.0508" size="0.0250 0.0250 0.0508" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1125_1175" type="box" pos="-5.5500 1.6500 0.0558" size="0.0250 0.0250 0.0558" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1125_1225" type="box" pos="-5.5500 1.7000 0.0516" size="0.0250 0.0250 0.0516" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1125_1275" type="box" pos="-5.5500 1.7500 0.0586" size="0.0250 0.0250 0.0586" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1125_1325" type="box" pos="-5.5500 1.8000 0.0644" size="0.0250 0.0250 0.0644" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1125_1375" type="box" pos="-5.5500 1.8500 0.0549" size="0.0250 0.0250 0.0549" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1125_1425" type="box" pos="-5.5500 1.9000 0.0597" size="0.0250 0.0250 0.0597" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1125_1475" type="box" pos="-5.5500 1.9500 0.0540" size="0.0250 0.0250 0.0540" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1125_1525" type="box" pos="-5.5500 2.0000 0.0566" size="0.0250 0.0250 0.0566" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1125_1575" type="box" pos="-5.5500 2.0500 0.0586" size="0.0250 0.0250 0.0586" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1125_1625" type="box" pos="-5.5500 2.1000 0.0537" size="0.0250 0.0250 0.0537" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1125_1675" type="box" pos="-5.5500 2.1500 0.0604" size="0.0250 0.0250 0.0604" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1125_1725" type="box" pos="-5.5500 2.2000 0.0575" size="0.0250 0.0250 0.0575" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1125_1775" type="box" pos="-5.5500 2.2500 0.0636" size="0.0250 0.0250 0.0636" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1125_1825" type="box" pos="-5.5500 2.3000 0.0541" size="0.0250 0.0250 0.0541" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1125_1875" type="box" pos="-5.5500 2.3500 0.0643" size="0.0250 0.0250 0.0643" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1125_1925" type="box" pos="-5.5500 2.4000 0.0527" size="0.0250 0.0250 0.0527" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1175_1025" type="box" pos="-5.5000 1.5000 0.0503" size="0.0250 0.0250 0.0503" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1175_1075" type="box" pos="-5.5000 1.5500 0.0599" size="0.0250 0.0250 0.0599" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1175_1125" type="box" pos="-5.5000 1.6000 0.0610" size="0.0250 0.0250 0.0610" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1175_1175" type="box" pos="-5.5000 1.6500 0.0572" size="0.0250 0.0250 0.0572" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1175_1225" type="box" pos="-5.5000 1.7000 0.0506" size="0.0250 0.0250 0.0506" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1175_1275" type="box" pos="-5.5000 1.7500 0.0650" size="0.0250 0.0250 0.0650" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1175_1325" type="box" pos="-5.5000 1.8000 0.0521" size="0.0250 0.0250 0.0521" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1175_1375" type="box" pos="-5.5000 1.8500 0.0631" size="0.0250 0.0250 0.0631" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1175_1425" type="box" pos="-5.5000 1.9000 0.0634" size="0.0250 0.0250 0.0634" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1175_1475" type="box" pos="-5.5000 1.9500 0.0533" size="0.0250 0.0250 0.0533" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1175_1525" type="box" pos="-5.5000 2.0000 0.0630" size="0.0250 0.0250 0.0630" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1175_1575" type="box" pos="-5.5000 2.0500 0.0570" size="0.0250 0.0250 0.0570" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1175_1625" type="box" pos="-5.5000 2.1000 0.0635" size="0.0250 0.0250 0.0635" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1175_1675" type="box" pos="-5.5000 2.1500 0.0633" size="0.0250 0.0250 0.0633" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1175_1725" type="box" pos="-5.5000 2.2000 0.0616" size="0.0250 0.0250 0.0616" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1175_1775" type="box" pos="-5.5000 2.2500 0.0543" size="0.0250 0.0250 0.0543" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1175_1825" type="box" pos="-5.5000 2.3000 0.0587" size="0.0250 0.0250 0.0587" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1175_1875" type="box" pos="-5.5000 2.3500 0.0647" size="0.0250 0.0250 0.0647" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1175_1925" type="box" pos="-5.5000 2.4000 0.0548" size="0.0250 0.0250 0.0548" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1225_1025" type="box" pos="-5.4500 1.5000 0.0558" size="0.0250 0.0250 0.0558" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1225_1075" type="box" pos="-5.4500 1.5500 0.0603" size="0.0250 0.0250 0.0603" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1225_1125" type="box" pos="-5.4500 1.6000 0.0509" size="0.0250 0.0250 0.0509" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1225_1175" type="box" pos="-5.4500 1.6500 0.0538" size="0.0250 0.0250 0.0538" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1225_1225" type="box" pos="-5.4500 1.7000 0.0525" size="0.0250 0.0250 0.0525" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1225_1275" type="box" pos="-5.4500 1.7500 0.0562" size="0.0250 0.0250 0.0562" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1225_1325" type="box" pos="-5.4500 1.8000 0.0564" size="0.0250 0.0250 0.0564" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1225_1375" type="box" pos="-5.4500 1.8500 0.0591" size="0.0250 0.0250 0.0591" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1225_1425" type="box" pos="-5.4500 1.9000 0.0575" size="0.0250 0.0250 0.0575" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1225_1475" type="box" pos="-5.4500 1.9500 0.0525" size="0.0250 0.0250 0.0525" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1225_1525" type="box" pos="-5.4500 2.0000 0.0507" size="0.0250 0.0250 0.0507" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1225_1575" type="box" pos="-5.4500 2.0500 0.0579" size="0.0250 0.0250 0.0579" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1225_1625" type="box" pos="-5.4500 2.1000 0.0615" size="0.0250 0.0250 0.0615" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1225_1675" type="box" pos="-5.4500 2.1500 0.0639" size="0.0250 0.0250 0.0639" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1225_1725" type="box" pos="-5.4500 2.2000 0.0626" size="0.0250 0.0250 0.0626" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1225_1775" type="box" pos="-5.4500 2.2500 0.0545" size="0.0250 0.0250 0.0545" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1225_1825" type="box" pos="-5.4500 2.3000 0.0630" size="0.0250 0.0250 0.0630" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1225_1875" type="box" pos="-5.4500 2.3500 0.0570" size="0.0250 0.0250 0.0570" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1225_1925" type="box" pos="-5.4500 2.4000 0.0542" size="0.0250 0.0250 0.0542" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1275_1025" type="box" pos="-5.4000 1.5000 0.0514" size="0.0250 0.0250 0.0514" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1275_1075" type="box" pos="-5.4000 1.5500 0.0566" size="0.0250 0.0250 0.0566" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1275_1125" type="box" pos="-5.4000 1.6000 0.0582" size="0.0250 0.0250 0.0582" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1275_1175" type="box" pos="-5.4000 1.6500 0.0542" size="0.0250 0.0250 0.0542" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1275_1225" type="box" pos="-5.4000 1.7000 0.0529" size="0.0250 0.0250 0.0529" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1275_1275" type="box" pos="-5.4000 1.7500 0.0641" size="0.0250 0.0250 0.0641" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1275_1325" type="box" pos="-5.4000 1.8000 0.0510" size="0.0250 0.0250 0.0510" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1275_1375" type="box" pos="-5.4000 1.8500 0.0641" size="0.0250 0.0250 0.0641" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1275_1425" type="box" pos="-5.4000 1.9000 0.0561" size="0.0250 0.0250 0.0561" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1275_1475" type="box" pos="-5.4000 1.9500 0.0619" size="0.0250 0.0250 0.0619" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1275_1525" type="box" pos="-5.4000 2.0000 0.0517" size="0.0250 0.0250 0.0517" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1275_1575" type="box" pos="-5.4000 2.0500 0.0586" size="0.0250 0.0250 0.0586" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1275_1625" type="box" pos="-5.4000 2.1000 0.0614" size="0.0250 0.0250 0.0614" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1275_1675" type="box" pos="-5.4000 2.1500 0.0565" size="0.0250 0.0250 0.0565" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1275_1725" type="box" pos="-5.4000 2.2000 0.0553" size="0.0250 0.0250 0.0553" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1275_1775" type="box" pos="-5.4000 2.2500 0.0574" size="0.0250 0.0250 0.0574" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1275_1825" type="box" pos="-5.4000 2.3000 0.0529" size="0.0250 0.0250 0.0529" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1275_1875" type="box" pos="-5.4000 2.3500 0.0532" size="0.0250 0.0250 0.0532" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1275_1925" type="box" pos="-5.4000 2.4000 0.0536" size="0.0250 0.0250 0.0536" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1325_1025" type="box" pos="-5.3500 1.5000 0.0506" size="0.0250 0.0250 0.0506" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1325_1075" type="box" pos="-5.3500 1.5500 0.0637" size="0.0250 0.0250 0.0637" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1325_1125" type="box" pos="-5.3500 1.6000 0.0511" size="0.0250 0.0250 0.0511" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1325_1175" type="box" pos="-5.3500 1.6500 0.0639" size="0.0250 0.0250 0.0639" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1325_1225" type="box" pos="-5.3500 1.7000 0.0502" size="0.0250 0.0250 0.0502" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1325_1275" type="box" pos="-5.3500 1.7500 0.0598" size="0.0250 0.0250 0.0598" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1325_1325" type="box" pos="-5.3500 1.8000 0.0582" size="0.0250 0.0250 0.0582" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1325_1375" type="box" pos="-5.3500 1.8500 0.0506" size="0.0250 0.0250 0.0506" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1325_1425" type="box" pos="-5.3500 1.9000 0.0641" size="0.0250 0.0250 0.0641" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1325_1475" type="box" pos="-5.3500 1.9500 0.0610" size="0.0250 0.0250 0.0610" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1325_1525" type="box" pos="-5.3500 2.0000 0.0632" size="0.0250 0.0250 0.0632" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1325_1575" type="box" pos="-5.3500 2.0500 0.0565" size="0.0250 0.0250 0.0565" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1325_1625" type="box" pos="-5.3500 2.1000 0.0544" size="0.0250 0.0250 0.0544" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1325_1675" type="box" pos="-5.3500 2.1500 0.0528" size="0.0250 0.0250 0.0528" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1325_1725" type="box" pos="-5.3500 2.2000 0.0517" size="0.0250 0.0250 0.0517" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1325_1775" type="box" pos="-5.3500 2.2500 0.0601" size="0.0250 0.0250 0.0601" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1325_1825" type="box" pos="-5.3500 2.3000 0.0623" size="0.0250 0.0250 0.0623" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1325_1875" type="box" pos="-5.3500 2.3500 0.0532" size="0.0250 0.0250 0.0532" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1325_1925" type="box" pos="-5.3500 2.4000 0.0504" size="0.0250 0.0250 0.0504" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1375_1025" type="box" pos="-5.3000 1.5000 0.0554" size="0.0250 0.0250 0.0554" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1375_1075" type="box" pos="-5.3000 1.5500 0.0523" size="0.0250 0.0250 0.0523" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1375_1125" type="box" pos="-5.3000 1.6000 0.0534" size="0.0250 0.0250 0.0534" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1375_1175" type="box" pos="-5.3000 1.6500 0.0533" size="0.0250 0.0250 0.0533" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1375_1225" type="box" pos="-5.3000 1.7000 0.0599" size="0.0250 0.0250 0.0599" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1375_1275" type="box" pos="-5.3000 1.7500 0.0565" size="0.0250 0.0250 0.0565" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1375_1325" type="box" pos="-5.3000 1.8000 0.0584" size="0.0250 0.0250 0.0584" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1375_1375" type="box" pos="-5.3000 1.8500 0.0559" size="0.0250 0.0250 0.0559" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1375_1425" type="box" pos="-5.3000 1.9000 0.0648" size="0.0250 0.0250 0.0648" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1375_1475" type="box" pos="-5.3000 1.9500 0.0575" size="0.0250 0.0250 0.0575" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1375_1525" type="box" pos="-5.3000 2.0000 0.0506" size="0.0250 0.0250 0.0506" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1375_1575" type="box" pos="-5.3000 2.0500 0.0521" size="0.0250 0.0250 0.0521" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1375_1625" type="box" pos="-5.3000 2.1000 0.0610" size="0.0250 0.0250 0.0610" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1375_1675" type="box" pos="-5.3000 2.1500 0.0637" size="0.0250 0.0250 0.0637" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1375_1725" type="box" pos="-5.3000 2.2000 0.0519" size="0.0250 0.0250 0.0519" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1375_1775" type="box" pos="-5.3000 2.2500 0.0569" size="0.0250 0.0250 0.0569" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1375_1825" type="box" pos="-5.3000 2.3000 0.0629" size="0.0250 0.0250 0.0629" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1375_1875" type="box" pos="-5.3000 2.3500 0.0583" size="0.0250 0.0250 0.0583" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1375_1925" type="box" pos="-5.3000 2.4000 0.0503" size="0.0250 0.0250 0.0503" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1425_1025" type="box" pos="-5.2500 1.5000 0.0578" size="0.0250 0.0250 0.0578" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1425_1075" type="box" pos="-5.2500 1.5500 0.0543" size="0.0250 0.0250 0.0543" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1425_1125" type="box" pos="-5.2500 1.6000 0.0532" size="0.0250 0.0250 0.0532" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1425_1175" type="box" pos="-5.2500 1.6500 0.0640" size="0.0250 0.0250 0.0640" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1425_1225" type="box" pos="-5.2500 1.7000 0.0516" size="0.0250 0.0250 0.0516" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1425_1275" type="box" pos="-5.2500 1.7500 0.0624" size="0.0250 0.0250 0.0624" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1425_1325" type="box" pos="-5.2500 1.8000 0.0613" size="0.0250 0.0250 0.0613" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1425_1375" type="box" pos="-5.2500 1.8500 0.0589" size="0.0250 0.0250 0.0589" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1425_1425" type="box" pos="-5.2500 1.9000 0.0549" size="0.0250 0.0250 0.0549" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1425_1475" type="box" pos="-5.2500 1.9500 0.0512" size="0.0250 0.0250 0.0512" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1425_1525" type="box" pos="-5.2500 2.0000 0.0600" size="0.0250 0.0250 0.0600" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1425_1575" type="box" pos="-5.2500 2.0500 0.0644" size="0.0250 0.0250 0.0644" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1425_1625" type="box" pos="-5.2500 2.1000 0.0527" size="0.0250 0.0250 0.0527" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1425_1675" type="box" pos="-5.2500 2.1500 0.0519" size="0.0250 0.0250 0.0519" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1425_1725" type="box" pos="-5.2500 2.2000 0.0571" size="0.0250 0.0250 0.0571" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1425_1775" type="box" pos="-5.2500 2.2500 0.0628" size="0.0250 0.0250 0.0628" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1425_1825" type="box" pos="-5.2500 2.3000 0.0501" size="0.0250 0.0250 0.0501" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1425_1875" type="box" pos="-5.2500 2.3500 0.0618" size="0.0250 0.0250 0.0618" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1425_1925" type="box" pos="-5.2500 2.4000 0.0513" size="0.0250 0.0250 0.0513" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1475_1025" type="box" pos="-5.2000 1.5000 0.0505" size="0.0250 0.0250 0.0505" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1475_1075" type="box" pos="-5.2000 1.5500 0.0522" size="0.0250 0.0250 0.0522" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1475_1125" type="box" pos="-5.2000 1.6000 0.0569" size="0.0250 0.0250 0.0569" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1475_1175" type="box" pos="-5.2000 1.6500 0.0641" size="0.0250 0.0250 0.0641" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1475_1225" type="box" pos="-5.2000 1.7000 0.0599" size="0.0250 0.0250 0.0599" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1475_1275" type="box" pos="-5.2000 1.7500 0.0509" size="0.0250 0.0250 0.0509" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1475_1325" type="box" pos="-5.2000 1.8000 0.0523" size="0.0250 0.0250 0.0523" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1475_1375" type="box" pos="-5.2000 1.8500 0.0569" size="0.0250 0.0250 0.0569" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1475_1425" type="box" pos="-5.2000 1.9000 0.0514" size="0.0250 0.0250 0.0514" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1475_1475" type="box" pos="-5.2000 1.9500 0.0600" size="0.0250 0.0250 0.0600" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1475_1525" type="box" pos="-5.2000 2.0000 0.0554" size="0.0250 0.0250 0.0554" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1475_1575" type="box" pos="-5.2000 2.0500 0.0643" size="0.0250 0.0250 0.0643" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1475_1625" type="box" pos="-5.2000 2.1000 0.0623" size="0.0250 0.0250 0.0623" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1475_1675" type="box" pos="-5.2000 2.1500 0.0623" size="0.0250 0.0250 0.0623" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1475_1725" type="box" pos="-5.2000 2.2000 0.0535" size="0.0250 0.0250 0.0535" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1475_1775" type="box" pos="-5.2000 2.2500 0.0565" size="0.0250 0.0250 0.0565" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1475_1825" type="box" pos="-5.2000 2.3000 0.0601" size="0.0250 0.0250 0.0601" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1475_1875" type="box" pos="-5.2000 2.3500 0.0513" size="0.0250 0.0250 0.0513" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1475_1925" type="box" pos="-5.2000 2.4000 0.0501" size="0.0250 0.0250 0.0501" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1525_1025" type="box" pos="-5.1500 1.5000 0.0549" size="0.0250 0.0250 0.0549" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1525_1075" type="box" pos="-5.1500 1.5500 0.0560" size="0.0250 0.0250 0.0560" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1525_1125" type="box" pos="-5.1500 1.6000 0.0618" size="0.0250 0.0250 0.0618" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1525_1175" type="box" pos="-5.1500 1.6500 0.0622" size="0.0250 0.0250 0.0622" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1525_1225" type="box" pos="-5.1500 1.7000 0.0509" size="0.0250 0.0250 0.0509" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1525_1275" type="box" pos="-5.1500 1.7500 0.0510" size="0.0250 0.0250 0.0510" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1525_1325" type="box" pos="-5.1500 1.8000 0.0639" size="0.0250 0.0250 0.0639" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1525_1375" type="box" pos="-5.1500 1.8500 0.0543" size="0.0250 0.0250 0.0543" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1525_1425" type="box" pos="-5.1500 1.9000 0.0519" size="0.0250 0.0250 0.0519" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1525_1475" type="box" pos="-5.1500 1.9500 0.0619" size="0.0250 0.0250 0.0619" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1525_1525" type="box" pos="-5.1500 2.0000 0.0618" size="0.0250 0.0250 0.0618" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1525_1575" type="box" pos="-5.1500 2.0500 0.0591" size="0.0250 0.0250 0.0591" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1525_1625" type="box" pos="-5.1500 2.1000 0.0615" size="0.0250 0.0250 0.0615" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1525_1675" type="box" pos="-5.1500 2.1500 0.0629" size="0.0250 0.0250 0.0629" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1525_1725" type="box" pos="-5.1500 2.2000 0.0628" size="0.0250 0.0250 0.0628" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1525_1775" type="box" pos="-5.1500 2.2500 0.0539" size="0.0250 0.0250 0.0539" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1525_1825" type="box" pos="-5.1500 2.3000 0.0563" size="0.0250 0.0250 0.0563" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1525_1875" type="box" pos="-5.1500 2.3500 0.0648" size="0.0250 0.0250 0.0648" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1525_1925" type="box" pos="-5.1500 2.4000 0.0555" size="0.0250 0.0250 0.0555" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1575_1025" type="box" pos="-5.1000 1.5000 0.0594" size="0.0250 0.0250 0.0594" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1575_1075" type="box" pos="-5.1000 1.5500 0.0627" size="0.0250 0.0250 0.0627" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1575_1125" type="box" pos="-5.1000 1.6000 0.0632" size="0.0250 0.0250 0.0632" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1575_1175" type="box" pos="-5.1000 1.6500 0.0590" size="0.0250 0.0250 0.0590" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1575_1225" type="box" pos="-5.1000 1.7000 0.0552" size="0.0250 0.0250 0.0552" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1575_1275" type="box" pos="-5.1000 1.7500 0.0604" size="0.0250 0.0250 0.0604" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1575_1325" type="box" pos="-5.1000 1.8000 0.0500" size="0.0250 0.0250 0.0500" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1575_1375" type="box" pos="-5.1000 1.8500 0.0553" size="0.0250 0.0250 0.0553" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1575_1425" type="box" pos="-5.1000 1.9000 0.0614" size="0.0250 0.0250 0.0614" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1575_1475" type="box" pos="-5.1000 1.9500 0.0597" size="0.0250 0.0250 0.0597" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1575_1525" type="box" pos="-5.1000 2.0000 0.0512" size="0.0250 0.0250 0.0512" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1575_1575" type="box" pos="-5.1000 2.0500 0.0608" size="0.0250 0.0250 0.0608" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1575_1625" type="box" pos="-5.1000 2.1000 0.0592" size="0.0250 0.0250 0.0592" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1575_1675" type="box" pos="-5.1000 2.1500 0.0567" size="0.0250 0.0250 0.0567" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1575_1725" type="box" pos="-5.1000 2.2000 0.0516" size="0.0250 0.0250 0.0516" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1575_1775" type="box" pos="-5.1000 2.2500 0.0589" size="0.0250 0.0250 0.0589" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1575_1825" type="box" pos="-5.1000 2.3000 0.0612" size="0.0250 0.0250 0.0612" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1575_1875" type="box" pos="-5.1000 2.3500 0.0530" size="0.0250 0.0250 0.0530" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1575_1925" type="box" pos="-5.1000 2.4000 0.0595" size="0.0250 0.0250 0.0595" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1625_1025" type="box" pos="-5.0500 1.5000 0.0511" size="0.0250 0.0250 0.0511" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1625_1075" type="box" pos="-5.0500 1.5500 0.0531" size="0.0250 0.0250 0.0531" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1625_1125" type="box" pos="-5.0500 1.6000 0.0554" size="0.0250 0.0250 0.0554" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1625_1175" type="box" pos="-5.0500 1.6500 0.0617" size="0.0250 0.0250 0.0617" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1625_1225" type="box" pos="-5.0500 1.7000 0.0542" size="0.0250 0.0250 0.0542" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1625_1275" type="box" pos="-5.0500 1.7500 0.0634" size="0.0250 0.0250 0.0634" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1625_1325" type="box" pos="-5.0500 1.8000 0.0647" size="0.0250 0.0250 0.0647" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1625_1375" type="box" pos="-5.0500 1.8500 0.0525" size="0.0250 0.0250 0.0525" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1625_1425" type="box" pos="-5.0500 1.9000 0.0504" size="0.0250 0.0250 0.0504" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1625_1475" type="box" pos="-5.0500 1.9500 0.0609" size="0.0250 0.0250 0.0609" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1625_1525" type="box" pos="-5.0500 2.0000 0.0615" size="0.0250 0.0250 0.0615" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1625_1575" type="box" pos="-5.0500 2.0500 0.0635" size="0.0250 0.0250 0.0635" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1625_1625" type="box" pos="-5.0500 2.1000 0.0601" size="0.0250 0.0250 0.0601" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1625_1675" type="box" pos="-5.0500 2.1500 0.0617" size="0.0250 0.0250 0.0617" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1625_1725" type="box" pos="-5.0500 2.2000 0.0555" size="0.0250 0.0250 0.0555" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1625_1775" type="box" pos="-5.0500 2.2500 0.0515" size="0.0250 0.0250 0.0515" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1625_1825" type="box" pos="-5.0500 2.3000 0.0650" size="0.0250 0.0250 0.0650" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1625_1875" type="box" pos="-5.0500 2.3500 0.0591" size="0.0250 0.0250 0.0591" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1625_1925" type="box" pos="-5.0500 2.4000 0.0541" size="0.0250 0.0250 0.0541" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1675_1025" type="box" pos="-5.0000 1.5000 0.0634" size="0.0250 0.0250 0.0634" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1675_1075" type="box" pos="-5.0000 1.5500 0.0511" size="0.0250 0.0250 0.0511" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1675_1125" type="box" pos="-5.0000 1.6000 0.0509" size="0.0250 0.0250 0.0509" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1675_1175" type="box" pos="-5.0000 1.6500 0.0538" size="0.0250 0.0250 0.0538" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1675_1225" type="box" pos="-5.0000 1.7000 0.0520" size="0.0250 0.0250 0.0520" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1675_1275" type="box" pos="-5.0000 1.7500 0.0562" size="0.0250 0.0250 0.0562" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1675_1325" type="box" pos="-5.0000 1.8000 0.0593" size="0.0250 0.0250 0.0593" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1675_1375" type="box" pos="-5.0000 1.8500 0.0578" size="0.0250 0.0250 0.0578" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1675_1425" type="box" pos="-5.0000 1.9000 0.0583" size="0.0250 0.0250 0.0583" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1675_1475" type="box" pos="-5.0000 1.9500 0.0518" size="0.0250 0.0250 0.0518" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1675_1525" type="box" pos="-5.0000 2.0000 0.0580" size="0.0250 0.0250 0.0580" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1675_1575" type="box" pos="-5.0000 2.0500 0.0646" size="0.0250 0.0250 0.0646" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1675_1625" type="box" pos="-5.0000 2.1000 0.0549" size="0.0250 0.0250 0.0549" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1675_1675" type="box" pos="-5.0000 2.1500 0.0620" size="0.0250 0.0250 0.0620" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1675_1725" type="box" pos="-5.0000 2.2000 0.0596" size="0.0250 0.0250 0.0596" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1675_1775" type="box" pos="-5.0000 2.2500 0.0614" size="0.0250 0.0250 0.0614" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1675_1825" type="box" pos="-5.0000 2.3000 0.0599" size="0.0250 0.0250 0.0599" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1675_1875" type="box" pos="-5.0000 2.3500 0.0566" size="0.0250 0.0250 0.0566" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1675_1925" type="box" pos="-5.0000 2.4000 0.0535" size="0.0250 0.0250 0.0535" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1725_1025" type="box" pos="-4.9500 1.5000 0.0514" size="0.0250 0.0250 0.0514" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1725_1075" type="box" pos="-4.9500 1.5500 0.0517" size="0.0250 0.0250 0.0517" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1725_1125" type="box" pos="-4.9500 1.6000 0.0515" size="0.0250 0.0250 0.0515" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1725_1175" type="box" pos="-4.9500 1.6500 0.0615" size="0.0250 0.0250 0.0615" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1725_1225" type="box" pos="-4.9500 1.7000 0.0626" size="0.0250 0.0250 0.0626" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1725_1275" type="box" pos="-4.9500 1.7500 0.0623" size="0.0250 0.0250 0.0623" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1725_1325" type="box" pos="-4.9500 1.8000 0.0633" size="0.0250 0.0250 0.0633" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1725_1375" type="box" pos="-4.9500 1.8500 0.0554" size="0.0250 0.0250 0.0554" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1725_1425" type="box" pos="-4.9500 1.9000 0.0601" size="0.0250 0.0250 0.0601" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1725_1475" type="box" pos="-4.9500 1.9500 0.0623" size="0.0250 0.0250 0.0623" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1725_1525" type="box" pos="-4.9500 2.0000 0.0520" size="0.0250 0.0250 0.0520" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1725_1575" type="box" pos="-4.9500 2.0500 0.0500" size="0.0250 0.0250 0.0500" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1725_1625" type="box" pos="-4.9500 2.1000 0.0531" size="0.0250 0.0250 0.0531" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1725_1675" type="box" pos="-4.9500 2.1500 0.0637" size="0.0250 0.0250 0.0637" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1725_1725" type="box" pos="-4.9500 2.2000 0.0621" size="0.0250 0.0250 0.0621" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1725_1775" type="box" pos="-4.9500 2.2500 0.0519" size="0.0250 0.0250 0.0519" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1725_1825" type="box" pos="-4.9500 2.3000 0.0627" size="0.0250 0.0250 0.0627" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1725_1875" type="box" pos="-4.9500 2.3500 0.0526" size="0.0250 0.0250 0.0526" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1725_1925" type="box" pos="-4.9500 2.4000 0.0540" size="0.0250 0.0250 0.0540" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1775_1025" type="box" pos="-4.9000 1.5000 0.0525" size="0.0250 0.0250 0.0525" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1775_1075" type="box" pos="-4.9000 1.5500 0.0633" size="0.0250 0.0250 0.0633" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1775_1125" type="box" pos="-4.9000 1.6000 0.0624" size="0.0250 0.0250 0.0624" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1775_1175" type="box" pos="-4.9000 1.6500 0.0510" size="0.0250 0.0250 0.0510" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1775_1225" type="box" pos="-4.9000 1.7000 0.0504" size="0.0250 0.0250 0.0504" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1775_1275" type="box" pos="-4.9000 1.7500 0.0619" size="0.0250 0.0250 0.0619" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1775_1325" type="box" pos="-4.9000 1.8000 0.0559" size="0.0250 0.0250 0.0559" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1775_1375" type="box" pos="-4.9000 1.8500 0.0585" size="0.0250 0.0250 0.0585" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1775_1425" type="box" pos="-4.9000 1.9000 0.0596" size="0.0250 0.0250 0.0596" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1775_1475" type="box" pos="-4.9000 1.9500 0.0582" size="0.0250 0.0250 0.0582" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1775_1525" type="box" pos="-4.9000 2.0000 0.0528" size="0.0250 0.0250 0.0528" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1775_1575" type="box" pos="-4.9000 2.0500 0.0547" size="0.0250 0.0250 0.0547" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1775_1625" type="box" pos="-4.9000 2.1000 0.0590" size="0.0250 0.0250 0.0590" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1775_1675" type="box" pos="-4.9000 2.1500 0.0618" size="0.0250 0.0250 0.0618" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1775_1725" type="box" pos="-4.9000 2.2000 0.0551" size="0.0250 0.0250 0.0551" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1775_1775" type="box" pos="-4.9000 2.2500 0.0503" size="0.0250 0.0250 0.0503" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1775_1825" type="box" pos="-4.9000 2.3000 0.0522" size="0.0250 0.0250 0.0522" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1775_1875" type="box" pos="-4.9000 2.3500 0.0543" size="0.0250 0.0250 0.0543" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1775_1925" type="box" pos="-4.9000 2.4000 0.0644" size="0.0250 0.0250 0.0644" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1825_1025" type="box" pos="-4.8500 1.5000 0.0564" size="0.0250 0.0250 0.0564" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1825_1075" type="box" pos="-4.8500 1.5500 0.0575" size="0.0250 0.0250 0.0575" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1825_1125" type="box" pos="-4.8500 1.6000 0.0563" size="0.0250 0.0250 0.0563" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1825_1175" type="box" pos="-4.8500 1.6500 0.0630" size="0.0250 0.0250 0.0630" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1825_1225" type="box" pos="-4.8500 1.7000 0.0620" size="0.0250 0.0250 0.0620" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1825_1275" type="box" pos="-4.8500 1.7500 0.0523" size="0.0250 0.0250 0.0523" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1825_1325" type="box" pos="-4.8500 1.8000 0.0600" size="0.0250 0.0250 0.0600" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1825_1375" type="box" pos="-4.8500 1.8500 0.0582" size="0.0250 0.0250 0.0582" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1825_1425" type="box" pos="-4.8500 1.9000 0.0635" size="0.0250 0.0250 0.0635" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1825_1475" type="box" pos="-4.8500 1.9500 0.0509" size="0.0250 0.0250 0.0509" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1825_1525" type="box" pos="-4.8500 2.0000 0.0587" size="0.0250 0.0250 0.0587" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1825_1575" type="box" pos="-4.8500 2.0500 0.0528" size="0.0250 0.0250 0.0528" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1825_1625" type="box" pos="-4.8500 2.1000 0.0585" size="0.0250 0.0250 0.0585" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1825_1675" type="box" pos="-4.8500 2.1500 0.0623" size="0.0250 0.0250 0.0623" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1825_1725" type="box" pos="-4.8500 2.2000 0.0565" size="0.0250 0.0250 0.0565" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1825_1775" type="box" pos="-4.8500 2.2500 0.0580" size="0.0250 0.0250 0.0580" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1825_1825" type="box" pos="-4.8500 2.3000 0.0555" size="0.0250 0.0250 0.0555" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1825_1875" type="box" pos="-4.8500 2.3500 0.0642" size="0.0250 0.0250 0.0642" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1825_1925" type="box" pos="-4.8500 2.4000 0.0629" size="0.0250 0.0250 0.0629" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1875_1025" type="box" pos="-4.8000 1.5000 0.0513" size="0.0250 0.0250 0.0513" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1875_1075" type="box" pos="-4.8000 1.5500 0.0506" size="0.0250 0.0250 0.0506" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1875_1125" type="box" pos="-4.8000 1.6000 0.0580" size="0.0250 0.0250 0.0580" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1875_1175" type="box" pos="-4.8000 1.6500 0.0547" size="0.0250 0.0250 0.0547" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1875_1225" type="box" pos="-4.8000 1.7000 0.0505" size="0.0250 0.0250 0.0505" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1875_1275" type="box" pos="-4.8000 1.7500 0.0601" size="0.0250 0.0250 0.0601" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1875_1325" type="box" pos="-4.8000 1.8000 0.0523" size="0.0250 0.0250 0.0523" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1875_1375" type="box" pos="-4.8000 1.8500 0.0597" size="0.0250 0.0250 0.0597" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1875_1425" type="box" pos="-4.8000 1.9000 0.0515" size="0.0250 0.0250 0.0515" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1875_1475" type="box" pos="-4.8000 1.9500 0.0607" size="0.0250 0.0250 0.0607" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1875_1525" type="box" pos="-4.8000 2.0000 0.0626" size="0.0250 0.0250 0.0626" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1875_1575" type="box" pos="-4.8000 2.0500 0.0620" size="0.0250 0.0250 0.0620" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1875_1625" type="box" pos="-4.8000 2.1000 0.0632" size="0.0250 0.0250 0.0632" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1875_1675" type="box" pos="-4.8000 2.1500 0.0592" size="0.0250 0.0250 0.0592" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1875_1725" type="box" pos="-4.8000 2.2000 0.0550" size="0.0250 0.0250 0.0550" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1875_1775" type="box" pos="-4.8000 2.2500 0.0527" size="0.0250 0.0250 0.0527" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1875_1825" type="box" pos="-4.8000 2.3000 0.0599" size="0.0250 0.0250 0.0599" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1875_1875" type="box" pos="-4.8000 2.3500 0.0646" size="0.0250 0.0250 0.0646" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1875_1925" type="box" pos="-4.8000 2.4000 0.0599" size="0.0250 0.0250 0.0599" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1925_1025" type="box" pos="-4.7500 1.5000 0.0516" size="0.0250 0.0250 0.0516" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1925_1075" type="box" pos="-4.7500 1.5500 0.0507" size="0.0250 0.0250 0.0507" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1925_1125" type="box" pos="-4.7500 1.6000 0.0523" size="0.0250 0.0250 0.0523" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1925_1175" type="box" pos="-4.7500 1.6500 0.0620" size="0.0250 0.0250 0.0620" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1925_1225" type="box" pos="-4.7500 1.7000 0.0520" size="0.0250 0.0250 0.0520" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1925_1275" type="box" pos="-4.7500 1.7500 0.0606" size="0.0250 0.0250 0.0606" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1925_1325" type="box" pos="-4.7500 1.8000 0.0588" size="0.0250 0.0250 0.0588" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1925_1375" type="box" pos="-4.7500 1.8500 0.0555" size="0.0250 0.0250 0.0555" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1925_1425" type="box" pos="-4.7500 1.9000 0.0563" size="0.0250 0.0250 0.0563" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1925_1475" type="box" pos="-4.7500 1.9500 0.0539" size="0.0250 0.0250 0.0539" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1925_1525" type="box" pos="-4.7500 2.0000 0.0562" size="0.0250 0.0250 0.0562" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1925_1575" type="box" pos="-4.7500 2.0500 0.0528" size="0.0250 0.0250 0.0528" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1925_1625" type="box" pos="-4.7500 2.1000 0.0579" size="0.0250 0.0250 0.0579" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1925_1675" type="box" pos="-4.7500 2.1500 0.0599" size="0.0250 0.0250 0.0599" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1925_1725" type="box" pos="-4.7500 2.2000 0.0582" size="0.0250 0.0250 0.0582" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1925_1775" type="box" pos="-4.7500 2.2500 0.0649" size="0.0250 0.0250 0.0649" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1925_1825" type="box" pos="-4.7500 2.3000 0.0639" size="0.0250 0.0250 0.0639" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1925_1875" type="box" pos="-4.7500 2.3500 0.0634" size="0.0250 0.0250 0.0634" rgba="0.6 0.6 0.6 1"/>
+    <geom name="gravel_1925_1925" type="box" pos="-4.7500 2.4000 0.0591" size="0.0250 0.0250 0.0591" rgba="0.6 0.6 0.6 1"/>
+    <geom name="wood_0030_0030" type="box" pos="-6.6450 0.5050 0.0584" size="0.0300 0.0300 0.0584" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0030_0091" type="box" pos="-6.6450 0.5660 0.0689" size="0.0300 0.0300 0.0689" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0030_0152" type="box" pos="-6.6450 0.6269 0.0720" size="0.0300 0.0300 0.0720" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0030_0213" type="box" pos="-6.6450 0.6879 0.0662" size="0.0300 0.0300 0.0662" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0030_0274" type="box" pos="-6.6450 0.7489 0.0637" size="0.0300 0.0300 0.0637" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0030_0335" type="box" pos="-6.6450 0.8098 0.0671" size="0.0300 0.0300 0.0671" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0030_0396" type="box" pos="-6.6450 0.8708 0.0667" size="0.0300 0.0300 0.0667" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0030_0457" type="box" pos="-6.6450 0.9318 0.0701" size="0.0300 0.0300 0.0701" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0030_0518" type="box" pos="-6.6450 0.9927 0.0641" size="0.0300 0.0300 0.0641" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0030_0579" type="box" pos="-6.6450 1.0537 0.0623" size="0.0300 0.0300 0.0623" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0030_0640" type="box" pos="-6.6450 1.1147 0.0697" size="0.0300 0.0300 0.0697" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0030_0701" type="box" pos="-6.6450 1.1756 0.0639" size="0.0300 0.0300 0.0639" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0030_0762" type="box" pos="-6.6450 1.2366 0.0670" size="0.0300 0.0300 0.0670" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0030_0823" type="box" pos="-6.6450 1.2976 0.0608" size="0.0300 0.0300 0.0608" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0030_0884" type="box" pos="-6.6450 1.3585 0.0652" size="0.0300 0.0300 0.0652" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0030_0945" type="box" pos="-6.6450 1.4195 0.0656" size="0.0300 0.0300 0.0656" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0030_1005" type="box" pos="-6.6450 1.4805 0.0660" size="0.0300 0.0300 0.0660" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0030_1066" type="box" pos="-6.6450 1.5415 0.0694" size="0.0300 0.0300 0.0694" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0030_1127" type="box" pos="-6.6450 1.6024 0.0618" size="0.0300 0.0300 0.0618" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0030_1188" type="box" pos="-6.6450 1.6634 0.0589" size="0.0300 0.0300 0.0589" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0030_1249" type="box" pos="-6.6450 1.7244 0.0624" size="0.0300 0.0300 0.0624" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0030_1310" type="box" pos="-6.6450 1.7853 0.0660" size="0.0300 0.0300 0.0660" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0030_1371" type="box" pos="-6.6450 1.8463 0.0643" size="0.0300 0.0300 0.0643" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0030_1432" type="box" pos="-6.6450 1.9073 0.0623" size="0.0300 0.0300 0.0623" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0030_1493" type="box" pos="-6.6450 1.9682 0.0632" size="0.0300 0.0300 0.0632" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0030_1554" type="box" pos="-6.6450 2.0292 0.0590" size="0.0300 0.0300 0.0590" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0030_1615" type="box" pos="-6.6450 2.0902 0.0578" size="0.0300 0.0300 0.0578" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0030_1676" type="box" pos="-6.6450 2.1511 0.0672" size="0.0300 0.0300 0.0672" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0030_1737" type="box" pos="-6.6450 2.2121 0.0572" size="0.0300 0.0300 0.0572" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0030_1798" type="box" pos="-6.6450 2.2731 0.0658" size="0.0300 0.0300 0.0658" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0094_0030" type="box" pos="-6.5814 0.5050 0.0726" size="0.0300 0.0300 0.0726" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0094_0091" type="box" pos="-6.5814 0.5660 0.0646" size="0.0300 0.0300 0.0646" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0094_0152" type="box" pos="-6.5814 0.6269 0.0681" size="0.0300 0.0300 0.0681" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0094_0213" type="box" pos="-6.5814 0.6879 0.0690" size="0.0300 0.0300 0.0690" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0094_0274" type="box" pos="-6.5814 0.7489 0.0643" size="0.0300 0.0300 0.0643" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0094_0335" type="box" pos="-6.5814 0.8098 0.0649" size="0.0300 0.0300 0.0649" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0094_0396" type="box" pos="-6.5814 0.8708 0.0599" size="0.0300 0.0300 0.0599" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0094_0457" type="box" pos="-6.5814 0.9318 0.0667" size="0.0300 0.0300 0.0667" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0094_0518" type="box" pos="-6.5814 0.9927 0.0649" size="0.0300 0.0300 0.0649" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0094_0579" type="box" pos="-6.5814 1.0537 0.0617" size="0.0300 0.0300 0.0617" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0094_0640" type="box" pos="-6.5814 1.1147 0.0719" size="0.0300 0.0300 0.0719" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0094_0701" type="box" pos="-6.5814 1.1756 0.0667" size="0.0300 0.0300 0.0667" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0094_0762" type="box" pos="-6.5814 1.2366 0.0631" size="0.0300 0.0300 0.0631" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0094_0823" type="box" pos="-6.5814 1.2976 0.0713" size="0.0300 0.0300 0.0713" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0094_0884" type="box" pos="-6.5814 1.3585 0.0690" size="0.0300 0.0300 0.0690" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0094_0945" type="box" pos="-6.5814 1.4195 0.0725" size="0.0300 0.0300 0.0725" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0094_1005" type="box" pos="-6.5814 1.4805 0.0617" size="0.0300 0.0300 0.0617" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0094_1066" type="box" pos="-6.5814 1.5415 0.0642" size="0.0300 0.0300 0.0642" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0094_1127" type="box" pos="-6.5814 1.6024 0.0600" size="0.0300 0.0300 0.0600" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0094_1188" type="box" pos="-6.5814 1.6634 0.0684" size="0.0300 0.0300 0.0684" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0094_1249" type="box" pos="-6.5814 1.7244 0.0703" size="0.0300 0.0300 0.0703" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0094_1310" type="box" pos="-6.5814 1.7853 0.0677" size="0.0300 0.0300 0.0677" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0094_1371" type="box" pos="-6.5814 1.8463 0.0681" size="0.0300 0.0300 0.0681" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0094_1432" type="box" pos="-6.5814 1.9073 0.0584" size="0.0300 0.0300 0.0584" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0094_1493" type="box" pos="-6.5814 1.9682 0.0719" size="0.0300 0.0300 0.0719" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0094_1554" type="box" pos="-6.5814 2.0292 0.0584" size="0.0300 0.0300 0.0584" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0094_1615" type="box" pos="-6.5814 2.0902 0.0697" size="0.0300 0.0300 0.0697" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0094_1676" type="box" pos="-6.5814 2.1511 0.0588" size="0.0300 0.0300 0.0588" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0094_1737" type="box" pos="-6.5814 2.2121 0.0677" size="0.0300 0.0300 0.0677" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0157_0030" type="box" pos="-6.5179 0.5050 0.0687" size="0.0300 0.0300 0.0687" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0157_0091" type="box" pos="-6.5179 0.5660 0.0590" size="0.0300 0.0300 0.0590" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0157_0152" type="box" pos="-6.5179 0.6269 0.0655" size="0.0300 0.0300 0.0655" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0157_0213" type="box" pos="-6.5179 0.6879 0.0602" size="0.0300 0.0300 0.0602" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0157_0274" type="box" pos="-6.5179 0.7489 0.0722" size="0.0300 0.0300 0.0722" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0157_0335" type="box" pos="-6.5179 0.8098 0.0591" size="0.0300 0.0300 0.0591" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0157_0396" type="box" pos="-6.5179 0.8708 0.0727" size="0.0300 0.0300 0.0727" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0157_0457" type="box" pos="-6.5179 0.9318 0.0645" size="0.0300 0.0300 0.0645" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0157_0518" type="box" pos="-6.5179 0.9927 0.0561" size="0.0300 0.0300 0.0561" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0157_0579" type="box" pos="-6.5179 1.0537 0.0586" size="0.0300 0.0300 0.0586" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0157_0640" type="box" pos="-6.5179 1.1147 0.0620" size="0.0300 0.0300 0.0620" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0157_0701" type="box" pos="-6.5179 1.1756 0.0675" size="0.0300 0.0300 0.0675" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0157_0762" type="box" pos="-6.5179 1.2366 0.0669" size="0.0300 0.0300 0.0669" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0157_0823" type="box" pos="-6.5179 1.2976 0.0598" size="0.0300 0.0300 0.0598" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0157_0884" type="box" pos="-6.5179 1.3585 0.0633" size="0.0300 0.0300 0.0633" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0157_0945" type="box" pos="-6.5179 1.4195 0.0704" size="0.0300 0.0300 0.0704" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0157_1005" type="box" pos="-6.5179 1.4805 0.0640" size="0.0300 0.0300 0.0640" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0157_1066" type="box" pos="-6.5179 1.5415 0.0614" size="0.0300 0.0300 0.0614" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0157_1127" type="box" pos="-6.5179 1.6024 0.0668" size="0.0300 0.0300 0.0668" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0157_1188" type="box" pos="-6.5179 1.6634 0.0707" size="0.0300 0.0300 0.0707" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0157_1249" type="box" pos="-6.5179 1.7244 0.0679" size="0.0300 0.0300 0.0679" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0157_1310" type="box" pos="-6.5179 1.7853 0.0727" size="0.0300 0.0300 0.0727" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0157_1371" type="box" pos="-6.5179 1.8463 0.0635" size="0.0300 0.0300 0.0635" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0157_1432" type="box" pos="-6.5179 1.9073 0.0562" size="0.0300 0.0300 0.0562" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0157_1493" type="box" pos="-6.5179 1.9682 0.0566" size="0.0300 0.0300 0.0566" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0157_1554" type="box" pos="-6.5179 2.0292 0.0725" size="0.0300 0.0300 0.0725" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0157_1615" type="box" pos="-6.5179 2.0902 0.0622" size="0.0300 0.0300 0.0622" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0157_1676" type="box" pos="-6.5179 2.1511 0.0692" size="0.0300 0.0300 0.0692" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0221_0030" type="box" pos="-6.4543 0.5050 0.0725" size="0.0300 0.0300 0.0725" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0221_0091" type="box" pos="-6.4543 0.5660 0.0653" size="0.0300 0.0300 0.0653" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0221_0152" type="box" pos="-6.4543 0.6269 0.0674" size="0.0300 0.0300 0.0674" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0221_0213" type="box" pos="-6.4543 0.6879 0.0656" size="0.0300 0.0300 0.0656" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0221_0274" type="box" pos="-6.4543 0.7489 0.0684" size="0.0300 0.0300 0.0684" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0221_0335" type="box" pos="-6.4543 0.8098 0.0700" size="0.0300 0.0300 0.0700" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0221_0396" type="box" pos="-6.4543 0.8708 0.0678" size="0.0300 0.0300 0.0678" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0221_0457" type="box" pos="-6.4543 0.9318 0.0673" size="0.0300 0.0300 0.0673" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0221_0518" type="box" pos="-6.4543 0.9927 0.0566" size="0.0300 0.0300 0.0566" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0221_0579" type="box" pos="-6.4543 1.0537 0.0582" size="0.0300 0.0300 0.0582" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0221_0640" type="box" pos="-6.4543 1.1147 0.0636" size="0.0300 0.0300 0.0636" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0221_0701" type="box" pos="-6.4543 1.1756 0.0699" size="0.0300 0.0300 0.0699" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0221_0762" type="box" pos="-6.4543 1.2366 0.0702" size="0.0300 0.0300 0.0702" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0221_0823" type="box" pos="-6.4543 1.2976 0.0633" size="0.0300 0.0300 0.0633" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0221_0884" type="box" pos="-6.4543 1.3585 0.0702" size="0.0300 0.0300 0.0702" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0221_0945" type="box" pos="-6.4543 1.4195 0.0619" size="0.0300 0.0300 0.0619" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0221_1005" type="box" pos="-6.4543 1.4805 0.0670" size="0.0300 0.0300 0.0670" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0221_1066" type="box" pos="-6.4543 1.5415 0.0581" size="0.0300 0.0300 0.0581" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0221_1127" type="box" pos="-6.4543 1.6024 0.0722" size="0.0300 0.0300 0.0722" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0221_1188" type="box" pos="-6.4543 1.6634 0.0621" size="0.0300 0.0300 0.0621" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0221_1249" type="box" pos="-6.4543 1.7244 0.0613" size="0.0300 0.0300 0.0613" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0221_1310" type="box" pos="-6.4543 1.7853 0.0572" size="0.0300 0.0300 0.0572" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0221_1371" type="box" pos="-6.4543 1.8463 0.0595" size="0.0300 0.0300 0.0595" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0221_1432" type="box" pos="-6.4543 1.9073 0.0568" size="0.0300 0.0300 0.0568" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0221_1493" type="box" pos="-6.4543 1.9682 0.0655" size="0.0300 0.0300 0.0655" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0221_1554" type="box" pos="-6.4543 2.0292 0.0726" size="0.0300 0.0300 0.0726" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0221_1615" type="box" pos="-6.4543 2.0902 0.0562" size="0.0300 0.0300 0.0562" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0284_0030" type="box" pos="-6.3907 0.5050 0.0643" size="0.0300 0.0300 0.0643" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0284_0091" type="box" pos="-6.3907 0.5660 0.0631" size="0.0300 0.0300 0.0631" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0284_0152" type="box" pos="-6.3907 0.6269 0.0680" size="0.0300 0.0300 0.0680" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0284_0213" type="box" pos="-6.3907 0.6879 0.0571" size="0.0300 0.0300 0.0571" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0284_0274" type="box" pos="-6.3907 0.7489 0.0592" size="0.0300 0.0300 0.0592" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0284_0335" type="box" pos="-6.3907 0.8098 0.0619" size="0.0300 0.0300 0.0619" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0284_0396" type="box" pos="-6.3907 0.8708 0.0616" size="0.0300 0.0300 0.0616" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0284_0457" type="box" pos="-6.3907 0.9318 0.0630" size="0.0300 0.0300 0.0630" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0284_0518" type="box" pos="-6.3907 0.9927 0.0643" size="0.0300 0.0300 0.0643" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0284_0579" type="box" pos="-6.3907 1.0537 0.0627" size="0.0300 0.0300 0.0627" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0284_0640" type="box" pos="-6.3907 1.1147 0.0621" size="0.0300 0.0300 0.0621" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0284_0701" type="box" pos="-6.3907 1.1756 0.0719" size="0.0300 0.0300 0.0719" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0284_0762" type="box" pos="-6.3907 1.2366 0.0577" size="0.0300 0.0300 0.0577" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0284_0823" type="box" pos="-6.3907 1.2976 0.0604" size="0.0300 0.0300 0.0604" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0284_0884" type="box" pos="-6.3907 1.3585 0.0678" size="0.0300 0.0300 0.0678" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0284_0945" type="box" pos="-6.3907 1.4195 0.0623" size="0.0300 0.0300 0.0623" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0284_1005" type="box" pos="-6.3907 1.4805 0.0592" size="0.0300 0.0300 0.0592" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0284_1066" type="box" pos="-6.3907 1.5415 0.0707" size="0.0300 0.0300 0.0707" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0284_1127" type="box" pos="-6.3907 1.6024 0.0632" size="0.0300 0.0300 0.0632" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0284_1188" type="box" pos="-6.3907 1.6634 0.0670" size="0.0300 0.0300 0.0670" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0284_1249" type="box" pos="-6.3907 1.7244 0.0717" size="0.0300 0.0300 0.0717" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0284_1310" type="box" pos="-6.3907 1.7853 0.0718" size="0.0300 0.0300 0.0718" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0284_1371" type="box" pos="-6.3907 1.8463 0.0634" size="0.0300 0.0300 0.0634" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0284_1432" type="box" pos="-6.3907 1.9073 0.0636" size="0.0300 0.0300 0.0636" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0284_1493" type="box" pos="-6.3907 1.9682 0.0567" size="0.0300 0.0300 0.0567" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0284_1554" type="box" pos="-6.3907 2.0292 0.0569" size="0.0300 0.0300 0.0569" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0348_0030" type="box" pos="-6.3271 0.5050 0.0719" size="0.0300 0.0300 0.0719" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0348_0091" type="box" pos="-6.3271 0.5660 0.0721" size="0.0300 0.0300 0.0721" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0348_0152" type="box" pos="-6.3271 0.6269 0.0627" size="0.0300 0.0300 0.0627" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0348_0213" type="box" pos="-6.3271 0.6879 0.0702" size="0.0300 0.0300 0.0702" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0348_0274" type="box" pos="-6.3271 0.7489 0.0684" size="0.0300 0.0300 0.0684" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0348_0335" type="box" pos="-6.3271 0.8098 0.0623" size="0.0300 0.0300 0.0623" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0348_0396" type="box" pos="-6.3271 0.8708 0.0571" size="0.0300 0.0300 0.0571" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0348_0457" type="box" pos="-6.3271 0.9318 0.0663" size="0.0300 0.0300 0.0663" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0348_0518" type="box" pos="-6.3271 0.9927 0.0581" size="0.0300 0.0300 0.0581" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0348_0579" type="box" pos="-6.3271 1.0537 0.0636" size="0.0300 0.0300 0.0636" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0348_0640" type="box" pos="-6.3271 1.1147 0.0645" size="0.0300 0.0300 0.0645" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0348_0701" type="box" pos="-6.3271 1.1756 0.0566" size="0.0300 0.0300 0.0566" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0348_0762" type="box" pos="-6.3271 1.2366 0.0595" size="0.0300 0.0300 0.0595" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0348_0823" type="box" pos="-6.3271 1.2976 0.0609" size="0.0300 0.0300 0.0609" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0348_0884" type="box" pos="-6.3271 1.3585 0.0679" size="0.0300 0.0300 0.0679" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0348_0945" type="box" pos="-6.3271 1.4195 0.0586" size="0.0300 0.0300 0.0586" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0348_1005" type="box" pos="-6.3271 1.4805 0.0663" size="0.0300 0.0300 0.0663" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0348_1066" type="box" pos="-6.3271 1.5415 0.0621" size="0.0300 0.0300 0.0621" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0348_1127" type="box" pos="-6.3271 1.6024 0.0651" size="0.0300 0.0300 0.0651" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0348_1188" type="box" pos="-6.3271 1.6634 0.0707" size="0.0300 0.0300 0.0707" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0348_1249" type="box" pos="-6.3271 1.7244 0.0665" size="0.0300 0.0300 0.0665" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0348_1310" type="box" pos="-6.3271 1.7853 0.0703" size="0.0300 0.0300 0.0703" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0348_1371" type="box" pos="-6.3271 1.8463 0.0595" size="0.0300 0.0300 0.0595" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0348_1432" type="box" pos="-6.3271 1.9073 0.0601" size="0.0300 0.0300 0.0601" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0348_1493" type="box" pos="-6.3271 1.9682 0.0641" size="0.0300 0.0300 0.0641" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0411_0030" type="box" pos="-6.2636 0.5050 0.0598" size="0.0300 0.0300 0.0598" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0411_0091" type="box" pos="-6.2636 0.5660 0.0613" size="0.0300 0.0300 0.0613" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0411_0152" type="box" pos="-6.2636 0.6269 0.0692" size="0.0300 0.0300 0.0692" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0411_0213" type="box" pos="-6.2636 0.6879 0.0593" size="0.0300 0.0300 0.0593" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0411_0274" type="box" pos="-6.2636 0.7489 0.0642" size="0.0300 0.0300 0.0642" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0411_0335" type="box" pos="-6.2636 0.8098 0.0616" size="0.0300 0.0300 0.0616" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0411_0396" type="box" pos="-6.2636 0.8708 0.0666" size="0.0300 0.0300 0.0666" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0411_0457" type="box" pos="-6.2636 0.9318 0.0639" size="0.0300 0.0300 0.0639" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0411_0518" type="box" pos="-6.2636 0.9927 0.0715" size="0.0300 0.0300 0.0715" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0411_0579" type="box" pos="-6.2636 1.0537 0.0634" size="0.0300 0.0300 0.0634" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0411_0640" type="box" pos="-6.2636 1.1147 0.0715" size="0.0300 0.0300 0.0715" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0411_0701" type="box" pos="-6.2636 1.1756 0.0573" size="0.0300 0.0300 0.0573" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0411_0762" type="box" pos="-6.2636 1.2366 0.0627" size="0.0300 0.0300 0.0627" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0411_0823" type="box" pos="-6.2636 1.2976 0.0639" size="0.0300 0.0300 0.0639" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0411_0884" type="box" pos="-6.2636 1.3585 0.0577" size="0.0300 0.0300 0.0577" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0411_0945" type="box" pos="-6.2636 1.4195 0.0708" size="0.0300 0.0300 0.0708" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0411_1005" type="box" pos="-6.2636 1.4805 0.0704" size="0.0300 0.0300 0.0704" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0411_1066" type="box" pos="-6.2636 1.5415 0.0625" size="0.0300 0.0300 0.0625" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0411_1127" type="box" pos="-6.2636 1.6024 0.0656" size="0.0300 0.0300 0.0656" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0411_1188" type="box" pos="-6.2636 1.6634 0.0650" size="0.0300 0.0300 0.0650" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0411_1249" type="box" pos="-6.2636 1.7244 0.0600" size="0.0300 0.0300 0.0600" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0411_1310" type="box" pos="-6.2636 1.7853 0.0570" size="0.0300 0.0300 0.0570" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0411_1371" type="box" pos="-6.2636 1.8463 0.0678" size="0.0300 0.0300 0.0678" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0411_1432" type="box" pos="-6.2636 1.9073 0.0694" size="0.0300 0.0300 0.0694" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0475_0030" type="box" pos="-6.2000 0.5050 0.0636" size="0.0300 0.0300 0.0636" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0475_0091" type="box" pos="-6.2000 0.5660 0.0664" size="0.0300 0.0300 0.0664" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0475_0152" type="box" pos="-6.2000 0.6269 0.0663" size="0.0300 0.0300 0.0663" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0475_0213" type="box" pos="-6.2000 0.6879 0.0692" size="0.0300 0.0300 0.0692" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0475_0274" type="box" pos="-6.2000 0.7489 0.0590" size="0.0300 0.0300 0.0590" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0475_0335" type="box" pos="-6.2000 0.8098 0.0648" size="0.0300 0.0300 0.0648" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0475_0396" type="box" pos="-6.2000 0.8708 0.0714" size="0.0300 0.0300 0.0714" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0475_0457" type="box" pos="-6.2000 0.9318 0.0631" size="0.0300 0.0300 0.0631" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0475_0518" type="box" pos="-6.2000 0.9927 0.0685" size="0.0300 0.0300 0.0685" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0475_0579" type="box" pos="-6.2000 1.0537 0.0574" size="0.0300 0.0300 0.0574" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0475_0640" type="box" pos="-6.2000 1.1147 0.0626" size="0.0300 0.0300 0.0626" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0475_0701" type="box" pos="-6.2000 1.1756 0.0571" size="0.0300 0.0300 0.0571" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0475_0762" type="box" pos="-6.2000 1.2366 0.0639" size="0.0300 0.0300 0.0639" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0475_0823" type="box" pos="-6.2000 1.2976 0.0668" size="0.0300 0.0300 0.0668" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0475_0884" type="box" pos="-6.2000 1.3585 0.0583" size="0.0300 0.0300 0.0583" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0475_0945" type="box" pos="-6.2000 1.4195 0.0589" size="0.0300 0.0300 0.0589" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0475_1005" type="box" pos="-6.2000 1.4805 0.0679" size="0.0300 0.0300 0.0679" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0475_1066" type="box" pos="-6.2000 1.5415 0.0582" size="0.0300 0.0300 0.0582" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0475_1127" type="box" pos="-6.2000 1.6024 0.0724" size="0.0300 0.0300 0.0724" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0475_1188" type="box" pos="-6.2000 1.6634 0.0696" size="0.0300 0.0300 0.0696" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0475_1249" type="box" pos="-6.2000 1.7244 0.0631" size="0.0300 0.0300 0.0631" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0475_1310" type="box" pos="-6.2000 1.7853 0.0587" size="0.0300 0.0300 0.0587" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0475_1371" type="box" pos="-6.2000 1.8463 0.0606" size="0.0300 0.0300 0.0606" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0539_0030" type="box" pos="-6.1364 0.5050 0.0599" size="0.0300 0.0300 0.0599" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0539_0091" type="box" pos="-6.1364 0.5660 0.0699" size="0.0300 0.0300 0.0699" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0539_0152" type="box" pos="-6.1364 0.6269 0.0610" size="0.0300 0.0300 0.0610" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0539_0213" type="box" pos="-6.1364 0.6879 0.0660" size="0.0300 0.0300 0.0660" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0539_0274" type="box" pos="-6.1364 0.7489 0.0568" size="0.0300 0.0300 0.0568" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0539_0335" type="box" pos="-6.1364 0.8098 0.0707" size="0.0300 0.0300 0.0707" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0539_0396" type="box" pos="-6.1364 0.8708 0.0718" size="0.0300 0.0300 0.0718" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0539_0457" type="box" pos="-6.1364 0.9318 0.0691" size="0.0300 0.0300 0.0691" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0539_0518" type="box" pos="-6.1364 0.9927 0.0664" size="0.0300 0.0300 0.0664" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0539_0579" type="box" pos="-6.1364 1.0537 0.0564" size="0.0300 0.0300 0.0564" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0539_0640" type="box" pos="-6.1364 1.1147 0.0587" size="0.0300 0.0300 0.0587" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0539_0701" type="box" pos="-6.1364 1.1756 0.0617" size="0.0300 0.0300 0.0617" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0539_0762" type="box" pos="-6.1364 1.2366 0.0673" size="0.0300 0.0300 0.0673" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0539_0823" type="box" pos="-6.1364 1.2976 0.0587" size="0.0300 0.0300 0.0587" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0539_0884" type="box" pos="-6.1364 1.3585 0.0567" size="0.0300 0.0300 0.0567" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0539_0945" type="box" pos="-6.1364 1.4195 0.0601" size="0.0300 0.0300 0.0601" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0539_1005" type="box" pos="-6.1364 1.4805 0.0619" size="0.0300 0.0300 0.0619" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0539_1066" type="box" pos="-6.1364 1.5415 0.0574" size="0.0300 0.0300 0.0574" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0539_1127" type="box" pos="-6.1364 1.6024 0.0715" size="0.0300 0.0300 0.0715" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0539_1188" type="box" pos="-6.1364 1.6634 0.0634" size="0.0300 0.0300 0.0634" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0539_1249" type="box" pos="-6.1364 1.7244 0.0576" size="0.0300 0.0300 0.0576" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0539_1310" type="box" pos="-6.1364 1.7853 0.0655" size="0.0300 0.0300 0.0655" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0602_0030" type="box" pos="-6.0729 0.5050 0.0569" size="0.0300 0.0300 0.0569" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0602_0091" type="box" pos="-6.0729 0.5660 0.0672" size="0.0300 0.0300 0.0672" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0602_0152" type="box" pos="-6.0729 0.6269 0.0671" size="0.0300 0.0300 0.0671" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0602_0213" type="box" pos="-6.0729 0.6879 0.0630" size="0.0300 0.0300 0.0630" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0602_0274" type="box" pos="-6.0729 0.7489 0.0586" size="0.0300 0.0300 0.0586" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0602_0335" type="box" pos="-6.0729 0.8098 0.0674" size="0.0300 0.0300 0.0674" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0602_0396" type="box" pos="-6.0729 0.8708 0.0589" size="0.0300 0.0300 0.0589" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0602_0457" type="box" pos="-6.0729 0.9318 0.0690" size="0.0300 0.0300 0.0690" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0602_0518" type="box" pos="-6.0729 0.9927 0.0659" size="0.0300 0.0300 0.0659" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0602_0579" type="box" pos="-6.0729 1.0537 0.0685" size="0.0300 0.0300 0.0685" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0602_0640" type="box" pos="-6.0729 1.1147 0.0723" size="0.0300 0.0300 0.0723" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0602_0701" type="box" pos="-6.0729 1.1756 0.0665" size="0.0300 0.0300 0.0665" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0602_0762" type="box" pos="-6.0729 1.2366 0.0613" size="0.0300 0.0300 0.0613" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0602_0823" type="box" pos="-6.0729 1.2976 0.0633" size="0.0300 0.0300 0.0633" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0602_0884" type="box" pos="-6.0729 1.3585 0.0662" size="0.0300 0.0300 0.0662" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0602_0945" type="box" pos="-6.0729 1.4195 0.0715" size="0.0300 0.0300 0.0715" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0602_1005" type="box" pos="-6.0729 1.4805 0.0584" size="0.0300 0.0300 0.0584" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0602_1066" type="box" pos="-6.0729 1.5415 0.0599" size="0.0300 0.0300 0.0599" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0602_1127" type="box" pos="-6.0729 1.6024 0.0686" size="0.0300 0.0300 0.0686" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0602_1188" type="box" pos="-6.0729 1.6634 0.0694" size="0.0300 0.0300 0.0694" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0602_1249" type="box" pos="-6.0729 1.7244 0.0646" size="0.0300 0.0300 0.0646" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0666_0030" type="box" pos="-6.0093 0.5050 0.0728" size="0.0300 0.0300 0.0728" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0666_0091" type="box" pos="-6.0093 0.5660 0.0660" size="0.0300 0.0300 0.0660" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0666_0152" type="box" pos="-6.0093 0.6269 0.0720" size="0.0300 0.0300 0.0720" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0666_0213" type="box" pos="-6.0093 0.6879 0.0594" size="0.0300 0.0300 0.0594" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0666_0274" type="box" pos="-6.0093 0.7489 0.0650" size="0.0300 0.0300 0.0650" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0666_0335" type="box" pos="-6.0093 0.8098 0.0600" size="0.0300 0.0300 0.0600" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0666_0396" type="box" pos="-6.0093 0.8708 0.0712" size="0.0300 0.0300 0.0712" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0666_0457" type="box" pos="-6.0093 0.9318 0.0580" size="0.0300 0.0300 0.0580" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0666_0518" type="box" pos="-6.0093 0.9927 0.0611" size="0.0300 0.0300 0.0611" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0666_0579" type="box" pos="-6.0093 1.0537 0.0590" size="0.0300 0.0300 0.0590" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0666_0640" type="box" pos="-6.0093 1.1147 0.0563" size="0.0300 0.0300 0.0563" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0666_0701" type="box" pos="-6.0093 1.1756 0.0682" size="0.0300 0.0300 0.0682" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0666_0762" type="box" pos="-6.0093 1.2366 0.0667" size="0.0300 0.0300 0.0667" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0666_0823" type="box" pos="-6.0093 1.2976 0.0674" size="0.0300 0.0300 0.0674" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0666_0884" type="box" pos="-6.0093 1.3585 0.0599" size="0.0300 0.0300 0.0599" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0666_0945" type="box" pos="-6.0093 1.4195 0.0668" size="0.0300 0.0300 0.0668" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0666_1005" type="box" pos="-6.0093 1.4805 0.0599" size="0.0300 0.0300 0.0599" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0666_1066" type="box" pos="-6.0093 1.5415 0.0665" size="0.0300 0.0300 0.0665" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0666_1127" type="box" pos="-6.0093 1.6024 0.0716" size="0.0300 0.0300 0.0716" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0666_1188" type="box" pos="-6.0093 1.6634 0.0729" size="0.0300 0.0300 0.0729" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0729_0030" type="box" pos="-5.9457 0.5050 0.0573" size="0.0300 0.0300 0.0573" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0729_0091" type="box" pos="-5.9457 0.5660 0.0606" size="0.0300 0.0300 0.0606" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0729_0152" type="box" pos="-5.9457 0.6269 0.0655" size="0.0300 0.0300 0.0655" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0729_0213" type="box" pos="-5.9457 0.6879 0.0605" size="0.0300 0.0300 0.0605" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0729_0274" type="box" pos="-5.9457 0.7489 0.0724" size="0.0300 0.0300 0.0724" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0729_0335" type="box" pos="-5.9457 0.8098 0.0665" size="0.0300 0.0300 0.0665" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0729_0396" type="box" pos="-5.9457 0.8708 0.0727" size="0.0300 0.0300 0.0727" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0729_0457" type="box" pos="-5.9457 0.9318 0.0562" size="0.0300 0.0300 0.0562" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0729_0518" type="box" pos="-5.9457 0.9927 0.0681" size="0.0300 0.0300 0.0681" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0729_0579" type="box" pos="-5.9457 1.0537 0.0575" size="0.0300 0.0300 0.0575" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0729_0640" type="box" pos="-5.9457 1.1147 0.0647" size="0.0300 0.0300 0.0647" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0729_0701" type="box" pos="-5.9457 1.1756 0.0726" size="0.0300 0.0300 0.0726" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0729_0762" type="box" pos="-5.9457 1.2366 0.0572" size="0.0300 0.0300 0.0572" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0729_0823" type="box" pos="-5.9457 1.2976 0.0639" size="0.0300 0.0300 0.0639" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0729_0884" type="box" pos="-5.9457 1.3585 0.0646" size="0.0300 0.0300 0.0646" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0729_0945" type="box" pos="-5.9457 1.4195 0.0634" size="0.0300 0.0300 0.0634" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0729_1005" type="box" pos="-5.9457 1.4805 0.0613" size="0.0300 0.0300 0.0613" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0729_1066" type="box" pos="-5.9457 1.5415 0.0689" size="0.0300 0.0300 0.0689" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0729_1127" type="box" pos="-5.9457 1.6024 0.0668" size="0.0300 0.0300 0.0668" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0793_0030" type="box" pos="-5.8821 0.5050 0.0584" size="0.0300 0.0300 0.0584" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0793_0091" type="box" pos="-5.8821 0.5660 0.0617" size="0.0300 0.0300 0.0617" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0793_0152" type="box" pos="-5.8821 0.6269 0.0635" size="0.0300 0.0300 0.0635" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0793_0213" type="box" pos="-5.8821 0.6879 0.0687" size="0.0300 0.0300 0.0687" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0793_0274" type="box" pos="-5.8821 0.7489 0.0640" size="0.0300 0.0300 0.0640" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0793_0335" type="box" pos="-5.8821 0.8098 0.0611" size="0.0300 0.0300 0.0611" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0793_0396" type="box" pos="-5.8821 0.8708 0.0678" size="0.0300 0.0300 0.0678" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0793_0457" type="box" pos="-5.8821 0.9318 0.0642" size="0.0300 0.0300 0.0642" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0793_0518" type="box" pos="-5.8821 0.9927 0.0620" size="0.0300 0.0300 0.0620" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0793_0579" type="box" pos="-5.8821 1.0537 0.0705" size="0.0300 0.0300 0.0705" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0793_0640" type="box" pos="-5.8821 1.1147 0.0599" size="0.0300 0.0300 0.0599" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0793_0701" type="box" pos="-5.8821 1.1756 0.0621" size="0.0300 0.0300 0.0621" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0793_0762" type="box" pos="-5.8821 1.2366 0.0717" size="0.0300 0.0300 0.0717" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0793_0823" type="box" pos="-5.8821 1.2976 0.0603" size="0.0300 0.0300 0.0603" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0793_0884" type="box" pos="-5.8821 1.3585 0.0658" size="0.0300 0.0300 0.0658" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0793_0945" type="box" pos="-5.8821 1.4195 0.0576" size="0.0300 0.0300 0.0576" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0793_1005" type="box" pos="-5.8821 1.4805 0.0562" size="0.0300 0.0300 0.0562" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0793_1066" type="box" pos="-5.8821 1.5415 0.0681" size="0.0300 0.0300 0.0681" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0856_0030" type="box" pos="-5.8186 0.5050 0.0624" size="0.0300 0.0300 0.0624" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0856_0091" type="box" pos="-5.8186 0.5660 0.0637" size="0.0300 0.0300 0.0637" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0856_0152" type="box" pos="-5.8186 0.6269 0.0626" size="0.0300 0.0300 0.0626" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0856_0213" type="box" pos="-5.8186 0.6879 0.0590" size="0.0300 0.0300 0.0590" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0856_0274" type="box" pos="-5.8186 0.7489 0.0591" size="0.0300 0.0300 0.0591" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0856_0335" type="box" pos="-5.8186 0.8098 0.0675" size="0.0300 0.0300 0.0675" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0856_0396" type="box" pos="-5.8186 0.8708 0.0595" size="0.0300 0.0300 0.0595" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0856_0457" type="box" pos="-5.8186 0.9318 0.0637" size="0.0300 0.0300 0.0637" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0856_0518" type="box" pos="-5.8186 0.9927 0.0584" size="0.0300 0.0300 0.0584" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0856_0579" type="box" pos="-5.8186 1.0537 0.0692" size="0.0300 0.0300 0.0692" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0856_0640" type="box" pos="-5.8186 1.1147 0.0653" size="0.0300 0.0300 0.0653" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0856_0701" type="box" pos="-5.8186 1.1756 0.0685" size="0.0300 0.0300 0.0685" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0856_0762" type="box" pos="-5.8186 1.2366 0.0633" size="0.0300 0.0300 0.0633" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0856_0823" type="box" pos="-5.8186 1.2976 0.0624" size="0.0300 0.0300 0.0624" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0856_0884" type="box" pos="-5.8186 1.3585 0.0604" size="0.0300 0.0300 0.0604" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0856_0945" type="box" pos="-5.8186 1.4195 0.0657" size="0.0300 0.0300 0.0657" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0856_1005" type="box" pos="-5.8186 1.4805 0.0702" size="0.0300 0.0300 0.0702" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0920_0030" type="box" pos="-5.7550 0.5050 0.0725" size="0.0300 0.0300 0.0725" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0920_0091" type="box" pos="-5.7550 0.5660 0.0627" size="0.0300 0.0300 0.0627" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0920_0152" type="box" pos="-5.7550 0.6269 0.0679" size="0.0300 0.0300 0.0679" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0920_0213" type="box" pos="-5.7550 0.6879 0.0677" size="0.0300 0.0300 0.0677" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0920_0274" type="box" pos="-5.7550 0.7489 0.0561" size="0.0300 0.0300 0.0561" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0920_0335" type="box" pos="-5.7550 0.8098 0.0717" size="0.0300 0.0300 0.0717" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0920_0396" type="box" pos="-5.7550 0.8708 0.0727" size="0.0300 0.0300 0.0727" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0920_0457" type="box" pos="-5.7550 0.9318 0.0598" size="0.0300 0.0300 0.0598" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0920_0518" type="box" pos="-5.7550 0.9927 0.0662" size="0.0300 0.0300 0.0662" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0920_0579" type="box" pos="-5.7550 1.0537 0.0586" size="0.0300 0.0300 0.0586" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0920_0640" type="box" pos="-5.7550 1.1147 0.0662" size="0.0300 0.0300 0.0662" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0920_0701" type="box" pos="-5.7550 1.1756 0.0636" size="0.0300 0.0300 0.0636" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0920_0762" type="box" pos="-5.7550 1.2366 0.0681" size="0.0300 0.0300 0.0681" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0920_0823" type="box" pos="-5.7550 1.2976 0.0614" size="0.0300 0.0300 0.0614" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0920_0884" type="box" pos="-5.7550 1.3585 0.0681" size="0.0300 0.0300 0.0681" rgba="0.5 0.4 0.3 1"/>
+    <geom name="wood_0920_0945" type="box" pos="-5.7550 1.4195 0.0671" size="0.0300 0.0300 0.0671" rgba="0.5 0.4 0.3 1"/>
+</worldbody>
+</mujoco>

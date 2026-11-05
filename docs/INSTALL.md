@@ -65,6 +65,30 @@ python -m pip install -r "$RCDOG_ROOT/JEPLO/deployment/rcdog_sim2sim/requirement
 
 ## ROS 2
 
-准备 ROS 2 Humble、colcon、ros2_control 及相应ROS开发依赖，再按[ROS 2指南](../rc_dog2027/ReadMe.md)构建。ROS仿真使用其自身的MuJoCo环境，不要求与原生sim2sim共用venv。
+先在受支持的系统安装ROS 2 Humble，再安装控制器、编译工具和图形开发库：
+
+```bash
+sudo apt update
+sudo apt install -y \
+  build-essential cmake pkg-config git \
+  python3-pip python3-colcon-common-extensions python3-rosdep \
+  ros-humble-ros2-control ros-humble-ros2-controllers \
+  ros-humble-xacro ros-humble-robot-state-publisher \
+  libglfw3-dev libx11-dev libxrandr-dev libxinerama-dev \
+  libxcursor-dev libxi-dev libgl1-mesa-dev libeigen3-dev libyaml-cpp-dev
+
+source /opt/ros/humble/setup.bash
+python3 -m pip install mujoco==3.13.0 onnxruntime==1.23.2 glfw==2.10.0 pyyaml
+
+# 首次使用rosdep的机器需要先运行一次：sudo rosdep init
+rosdep update
+cd "$RCDOG_ROOT/rc_dog2027"
+rosdep install --from-paths src --ignore-src -r -y
+colcon build --symlink-install --packages-up-to bring_up
+source install/setup.bash
+ros2 launch bring_up sim.launch.py
+```
+
+MuJoCo与ONNX Runtime需要安装到构建使用的同一个Python环境，CMake会通过该解释器寻找头文件和动态库；切换Python环境后重新配置构建。ROS仿真使用其自身环境，不要求与原生sim2sim共用venv。控制链、RL模式及其它选项见[ROS 2指南](../rc_dog2027/ReadMe.md)。
 
 默认站立模式无需模型。RL模式需要完整的配对ONNX包；若在构建后才下载新文件，需要重新安装 `dog_motion` 包。

@@ -4,7 +4,7 @@
 
 本仓库提供任务、地形、感知、训练、推理与部署链仿真代码。复杂地形策略仍在优化，示例模型与软件启动检查分别记录，见 [运行结果与能力边界](docs/RESULTS.md)。
 
-> 许可按组件区分。特别是随附 LeJEPA 的实际 LICENSE 为 **CC-BY-NC-4.0**，包含非商业条款，不能将整个仓库视为 MIT 或无条件商用。自有 ROS 2 模块的公开许可仍待作者确认，见 [许可索引](LICENSE)。
+> 本项目自有代码采用 **GPL-3.0**，第三方组件保留各自许可。随附 LeJEPA 的实际 LICENSE 为 **CC-BY-NC-4.0**，包含非商业条款，不能将整个仓库视为 MIT 或无条件商用。详见 [第三方说明](THIRD_PARTY_NOTICES.md)。
 
 ## 项目流程
 
@@ -120,10 +120,10 @@ ros2 launch bring_up sim.launch.py mode:=rl
 
 ## 模型、结果与来源
 
-- [模型下载与续训包](docs/MODELS.md)
+- [模型下载与续训包](docs/MODELS.md)（[首版附件](https://github.com/Zhr-ARM/rcdog_lab/releases/tag/v0.1.0)）
 - [实际运行检查与地形能力](docs/RESULTS.md)
 - [源码来源与发布改动](docs/SOURCES.md)
 - [上传范围和提交说明](docs/RELEASE.md)
-- [第三方说明](THIRD_PARTY_NOTICES.md)与[许可索引](LICENSE)
+- [第三方说明](THIRD_PARTY_NOTICES.md)与[GPL-3.0许可证](LICENSE)
 
 框架版本 `v0.1.0` 与训练实验版本 `v0.11` 分别编号。模型文件、配置、完成更新数和框架版本共同确定一个可复现的运行。

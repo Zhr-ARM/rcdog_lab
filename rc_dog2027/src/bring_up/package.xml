@@ -4,7 +4,7 @@
   <version>0.1.0</version>
   <description>Unified simulation and future real-robot launch entry points for RCDog.</description>
   <maintainer email="zhr@example.com">zhr</maintainer>
-  <license>Proprietary</license>
+  <license>GPL-3.0-only</license>
   <buildtool_depend>ament_cmake</buildtool_depend>
   <exec_depend>ament_index_python</exec_depend>
   <exec_depend>launch</exec_depend>

@@ -4,7 +4,7 @@
   <version>0.1.0</version>
   <description>Minimal MuJoCo motor SDK and ros2_control hardware adapter for RCDog.</description>
   <maintainer email="zhr@example.com">zhr</maintainer>
-  <license>Proprietary</license>
+  <license>GPL-3.0-only</license>
   <buildtool_depend>ament_cmake</buildtool_depend>
   <depend>hardware_interface</depend>
   <depend>pluginlib</depend>

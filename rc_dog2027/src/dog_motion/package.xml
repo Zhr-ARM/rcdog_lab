@@ -4,7 +4,7 @@
   <version>0.2.0</version>
   <description>RCDog joint-space standing and perceptive ONNX policy control.</description>
   <maintainer email="zhr@example.com">zhr</maintainer>
-  <license>Proprietary</license>
+  <license>GPL-3.0-only</license>
   <buildtool_depend>ament_cmake</buildtool_depend>
   <depend>dog_control</depend>
   <depend>rclcpp</depend>

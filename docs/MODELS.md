@@ -1,6 +1,6 @@
 # 模型与续训 checkpoint
 
-权重通过本仓库 Releases 附件单独分发，不进入Git。框架首版对应 `v0.1.0`，模型示例使用历史 `v0.3/model_16500.pt`；它不是第四阶段最新或最优模型。
+权重通过[本仓库 Releases](https://github.com/Zhr-ARM/rcdog_lab/releases/tag/v0.1.0)附件单独分发，不进入Git。框架首版对应 `v0.1.0`，模型示例使用历史 `v0.3/model_16500.pt`；它不是第四阶段最新或最优模型。
 
 ## 附件
 

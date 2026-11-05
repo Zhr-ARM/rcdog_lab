@@ -4,7 +4,7 @@
   <version>0.1.0</version>
   <description>RCDog model resources and the Robocon2027 MuJoCo scene.</description>
   <maintainer email="zhr@example.com">zhr</maintainer>
-  <license>Proprietary</license>
+  <license>GPL-3.0-only</license>
 
   <buildtool_depend>ament_cmake</buildtool_depend>
 

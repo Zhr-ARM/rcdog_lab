@@ -1,6 +1,0 @@
-# Python 3.10-3.12, Linux. These wheels also supply the native runtime libraries.
-mujoco==3.3.7
-onnxruntime==1.23.2
-glfw==2.10.0
-numpy==1.26.4
-PyYAML==6.0.2

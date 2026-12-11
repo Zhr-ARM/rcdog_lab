@@ -1,0 +1,7 @@
+<library path="dog_sim_control_core">
+  <class name="dog_sim_control/MujocoSystem"
+         type="dog_sim_control::MujocoSystem"
+         base_class_type="hardware_interface::SystemInterface">
+    <description>MuJoCo 1000Hz SystemInterface exporting 12 quantized J60 joints and simulated IMU.</description>
+  </class>
+</library>

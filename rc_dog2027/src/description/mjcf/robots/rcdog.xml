@@ -85,7 +85,7 @@
   </asset>
   <worldbody>
     <body name="base_link" pos="0 0 0.37" quat="1 0 0 0">
-      <inertial mass="4.52236968283" pos="0.000140415344211 -0.000233629996556 0.00825825744817" fullinertia="0.0204134433053 0.068291735969200004 0.080391333316100003 2.72976597992e-05 -0.000326824747733 -4.4922800283700001e-05" />
+      <inertial mass="7.0224" pos="0.000140415344211 -0.000233629996556 0.00825825744817" fullinertia="0.0204134433053 0.068291735969200004 0.080391333316100003 2.72976597992e-05 -0.000326824747733 -4.4922800283700001e-05" />
       <joint name="floating_base" type="free" />
       <geom name="base_link_visual_00" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.705882352941 0.623529411765 1 0.96" density="0" mesh="base_link_color_00" pos="0 0 0" quat="1 0 0 0" />
       <geom name="base_link_visual_01" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.776470588235 0.780392156863 0.96862745098 1" density="0" mesh="base_link_color_01" pos="0 0 0" quat="1 0 0 0" />

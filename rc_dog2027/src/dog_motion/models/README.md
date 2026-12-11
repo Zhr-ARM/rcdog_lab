@@ -1,33 +1,29 @@
-# Example ONNX model
+# ONNX 策略模型目录
 
-源码保留 `v0.3_16500/manifest.yaml`，示例对应 `v0.3/model_16500.pt` 的学生策略与感知估计器，不代表最新模型。两个 ONNX 文件独立发布，不进入 Git。
-
-从 [模型下载说明](../../../../docs/MODELS.md) 获取 `rcdog-v0.3_16500-ros2.tar.gz`。在仓库根目录执行：
-
-```bash
-tar -xzf /path/to/rcdog-v0.3_16500-ros2.tar.gz
-```
-
-解压后应为：
+当前默认模型位于 `models/obsdelay_kp35_5500/`（原 `models/rcdog_4000/` 保留备份）：
 
 ```text
 models/
 ├── README.md
-└── v0.3_16500/
-    ├── manifest.yaml
-    ├── policy.onnx
-    └── sensor_estimator.onnx
+├── obsdelay_kp35_5500/
+│   ├── model_5500.onnx
+│   └── model_5500.onnx.control.json
+└── rcdog_4000/
+    ├── model_4000.onnx
+    └── model_4000.onnx.control.json
 ```
 
-如果在构建后才解压权重，需要在 `rc_dog2027` 工作区重新执行以下命令，让新文件进入安装目录（`--symlink-install` 也需要这一步）：
+`PolicyRuntime` 启动时会定位 `model_dir` 下唯一的 `*.onnx.control.json` 及同名 `.onnx` 文件，自动校验：
+- ONNX 文件的 SHA-256（与 `policy_sha256` 比对）
+- 张量名称与维度（输入 `observation_history [1, 270] float32`，输出 `action [1, 12] float32`）
+- 6 帧 × 45 维 `newest_first` 观测布局、缩放与裁剪
+- 12 关节按腿顺序（FL/FR/RL/RR × hip/thigh/calf）、默认关节角、PD 增益、动作缩放与目标限位/限速
+
+替换新模型时，将成对的 `*.onnx` 与 `*.onnx.control.json` 放入目录并重新执行：
 
 ```bash
 colcon build --symlink-install --packages-select dog_motion
 source install/setup.bash
 ```
 
-也可以通过 `model_dir:=/path/to/v0.3_16500` 显式指定完整模型目录。
-
-程序沿用 manifest 中的 SHA-256、张量接口、关节顺序和控制契约检查。不要混用不同 checkpoint 的两个模型或单独修改 manifest 以跳过匹配。
-
-默认 `mode:=stand` 不加载 ONNX。选择 `mode:=rl` 后若权重缺失，程序提示下载并退出。
+也可通过启动参数 `model_dir:=/path/to/model_dir` 显式指定模型目录。

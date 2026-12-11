@@ -1,0 +1,368 @@
+{
+  "schema_version": 1,
+  "format": "onnx",
+  "algorithm": "dreamwaq",
+  "model_label": "teammate_Dec08_21-49-10_iter10000",
+  "checkpoint": "/root/gpufree-data/dreamwaq/legged_gym/logs/cdut_dog/Dec08_21-49-10_/model_10000.pt",
+  "exported_at": "2026-12-09T09:33:10",
+  "policy_sha256": "786364824d3bbc3630821cd69f6188c5cc5bfb9f3b590f751534e6b92fd849d1",
+  "normalization": {
+    "fixed_norm": false,
+    "baked_obs_rms": true,
+    "baked_true_vel_rms": true,
+    "note": "obs_rms is baked inside policy.onnx; feed raw unscaled observations matching frame_layout scales (all 1.0)."
+  },
+  "policy_interface": {
+    "schema_version": 1,
+    "gravity_m_s2": [
+      0.0,
+      0.0,
+      -9.81
+    ],
+    "initial_base_position_m": [
+      0.0,
+      0.0,
+      0.37
+    ],
+    "timing": {
+      "physics_frequency_hz": 200.0,
+      "physics_period_s": 0.005,
+      "policy_decimation": 4,
+      "policy_frequency_hz": 50.0,
+      "policy_period_s": 0.02
+    },
+    "history": {
+      "frames": 5,
+      "order": "oldest_first",
+      "initial_padding": "zeros",
+      "oldest_frame_age_s": 0.08,
+      "sample_frequency_hz": 50.0,
+      "sample_period_s": 0.02
+    },
+    "observation": {
+      "name": "obs_history",
+      "dtype": "float32",
+      "shape": [
+        1,
+        225
+      ],
+      "frame_dim": 45,
+      "clip_abs": 100.0,
+      "frame_layout": [
+        {
+          "name": "body_angular_velocity",
+          "offset": 0,
+          "size": 3,
+          "scale": 1.0,
+          "units": "rad/s",
+          "axes": [
+            "x",
+            "y",
+            "z"
+          ]
+        },
+        {
+          "name": "projected_gravity_body",
+          "offset": 3,
+          "size": 3,
+          "scale": 1.0,
+          "units": "unit_vector",
+          "axes": [
+            "x",
+            "y",
+            "z"
+          ]
+        },
+        {
+          "name": "velocity_command",
+          "offset": 6,
+          "size": 3,
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "units": [
+            "m/s",
+            "m/s",
+            "rad/s"
+          ],
+          "axes": [
+            "vx",
+            "vy",
+            "yaw_rate"
+          ],
+          "reference_frame": "body"
+        },
+        {
+          "name": "joint_position_minus_default",
+          "offset": 9,
+          "size": 12,
+          "scale": 1.0,
+          "units": "rad",
+          "order": "action.joint_order"
+        },
+        {
+          "name": "joint_velocity",
+          "offset": 21,
+          "size": 12,
+          "scale": 1.0,
+          "units": "rad/s",
+          "order": "action.joint_order"
+        },
+        {
+          "name": "previous_clipped_action",
+          "offset": 33,
+          "size": 12,
+          "scale": 1.0,
+          "units": "unitless",
+          "order": "action.joint_order"
+        }
+      ]
+    },
+    "action": {
+      "name": "actions",
+      "aux_outputs": [
+        "est_vel"
+      ],
+      "dtype": "float32",
+      "shape": [
+        1,
+        12
+      ],
+      "clip_abs": 100.0,
+      "representation": "unitless_joint_position_offset",
+      "joint_order": [
+        "fl_hip_joint",
+        "fl_thigh_joint",
+        "fl_calf_joint",
+        "fr_hip_joint",
+        "fr_thigh_joint",
+        "fr_calf_joint",
+        "rl_hip_joint",
+        "rl_thigh_joint",
+        "rl_calf_joint",
+        "rr_hip_joint",
+        "rr_thigh_joint",
+        "rr_calf_joint"
+      ],
+      "position_scale_rad_per_unit": [
+        0.125,
+        0.25,
+        0.25,
+        0.125,
+        0.25,
+        0.25,
+        0.125,
+        0.25,
+        0.25,
+        0.125,
+        0.25,
+        0.25
+      ]
+    },
+    "actuation": {
+      "mode": "joint_position_pd",
+      "order": "action.joint_order",
+      "default_joint_positions_rad": [
+        0.0,
+        -2.11744715,
+        1.45661824,
+        0.0,
+        -2.11744715,
+        1.45661824,
+        0.0,
+        -2.11744715,
+        1.45661824,
+        0.0,
+        -2.11744715,
+        1.45661824
+      ],
+      "kp_nm_per_rad": [
+        30.0,
+        30.0,
+        30.0,
+        30.0,
+        30.0,
+        30.0,
+        30.0,
+        30.0,
+        30.0,
+        30.0,
+        30.0,
+        30.0
+      ],
+      "kd_nm_s_per_rad": [
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "joint_armature_kg_m2": [
+        0.0015,
+        0.0015,
+        0.016,
+        0.0015,
+        0.0015,
+        0.016,
+        0.0015,
+        0.0015,
+        0.016,
+        0.0015,
+        0.0015,
+        0.016
+      ],
+      "target_joint_velocity_rad_s": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "joint_target_limit_factor": 0.9,
+      "joint_target_limit_margin_rad": null,
+      "joint_target_velocity_limits_rad_s": [
+        12.0,
+        12.0,
+        6.0,
+        12.0,
+        12.0,
+        6.0,
+        12.0,
+        12.0,
+        6.0,
+        12.0,
+        12.0,
+        6.0
+      ]
+    },
+    "command": {
+      "axes": [
+        "vx",
+        "vy",
+        "yaw_rate"
+      ],
+      "acceleration_limits": [
+        1.2,
+        0.6,
+        0.9
+      ],
+      "initial_ranges": [
+        [
+          -1.0,
+          1.0
+        ],
+        [
+          -1.0,
+          1.0
+        ],
+        [
+          -1.0,
+          1.0
+        ]
+      ],
+      "curriculum_max_abs": [
+        1.0,
+        1.0,
+        1.0
+      ]
+    }
+  },
+  "robot_urdf": {
+    "format": "urdf",
+    "order": "policy_interface.action.joint_order",
+    "joint_effort_limits_nm": [
+      19.94,
+      19.94,
+      61.0,
+      19.94,
+      19.94,
+      61.0,
+      19.94,
+      19.94,
+      61.0,
+      19.94,
+      19.94,
+      61.0
+    ],
+    "joint_position_limits_rad": [
+      [
+        -0.7,
+        0.7
+      ],
+      [
+        -3.35,
+        0.35
+      ],
+      [
+        0.0,
+        2.119891171751895
+      ],
+      [
+        -0.7,
+        0.7
+      ],
+      [
+        -3.35,
+        0.35
+      ],
+      [
+        0.0,
+        2.119891171751895
+      ],
+      [
+        -0.7,
+        0.7
+      ],
+      [
+        -3.35,
+        0.35
+      ],
+      [
+        0.0,
+        2.119891171751915
+      ],
+      [
+        -0.7,
+        0.7
+      ],
+      [
+        -3.35,
+        0.35
+      ],
+      [
+        0.0,
+        2.119891171751915
+      ]
+    ],
+    "joint_velocity_limits_rad_s": [
+      24.18,
+      24.18,
+      7.745,
+      24.18,
+      24.18,
+      7.745,
+      24.18,
+      24.18,
+      7.745,
+      24.18,
+      24.18,
+      7.745
+    ]
+  }
+}

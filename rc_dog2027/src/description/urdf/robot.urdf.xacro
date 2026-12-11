@@ -1,0 +1,111 @@
+<?xml version="1.0"?>
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro" name="cdut_dog">
+
+  <xacro:arg name="backend" default="sim"/>
+  <!-- Real-robot motor & CAN parameters -->
+  <xacro:arg name="arm" default="true"/>
+  <xacro:arg name="set_zero_on_start" default="true"/>
+  <xacro:arg name="can_rate_hz" default="500"/>
+  <xacro:arg name="can_timeout_raw" default="0"/>
+  <xacro:arg name="shutdown_damping_s" default="3.0"/>
+  <xacro:arg name="shutdown_damping_kd" default="1.8"/>
+  <xacro:arg name="feedback_timeout_s" default="0.2"/>
+  <!-- Real-robot WitMotion serial IMU parameters -->
+  <xacro:arg name="use_imu" default="true"/>
+  <xacro:arg name="imu_port" default="/dev/ttyimu_ch340"/>
+  <xacro:arg name="imu_fallback_port" default="/dev/ttyUSB0"/>
+  <xacro:arg name="imu_baud" default="230400"/>
+  <xacro:arg name="imu_yaw_deg" default="180.0"/>
+  <xacro:arg name="imu_sample_rate_hz" default="200.0"/>
+  <xacro:arg name="imu_gyro_lpf_hz" default="30.0"/>
+  <xacro:arg name="imu_bias_calib_s" default="0.5"/>
+
+  <xacro:include filename="$(find description)/urdf/robot.urdf"/>
+
+  <xacro:macro name="dog_joint" params="joint_name dir red">
+    <joint name="${joint_name}">
+      <param name="motor_direction">${dir}</param>
+      <param name="external_reduction">${red}</param>
+      <param name="position_offset">0.0</param>
+      <command_interface name="position"/>
+      <command_interface name="effort"/>
+      <command_interface name="kp"/>
+      <command_interface name="kd"/>
+      <state_interface name="position"/>
+      <state_interface name="velocity"/>
+      <state_interface name="effort"/>
+    </joint>
+  </xacro:macro>
+
+  <xacro:macro name="dog_leg" params="prefix hip_dir thigh_dir calf_dir">
+    <xacro:dog_joint joint_name="${prefix}_hip_joint"   dir="${hip_dir}"   red="1.0"/>
+    <xacro:dog_joint joint_name="${prefix}_thigh_joint" dir="${thigh_dir}" red="1.0"/>
+    <xacro:dog_joint joint_name="${prefix}_calf_joint"  dir="${calf_dir}"  red="2.0"/>
+  </xacro:macro>
+
+  <xacro:macro name="dog_imu_interfaces">
+    <sensor name="imu_sensor">
+      <state_interface name="orientation.x"/>
+      <state_interface name="orientation.y"/>
+      <state_interface name="orientation.z"/>
+      <state_interface name="orientation.w"/>
+      <state_interface name="angular_velocity.x"/>
+      <state_interface name="angular_velocity.y"/>
+      <state_interface name="angular_velocity.z"/>
+      <state_interface name="linear_acceleration.x"/>
+      <state_interface name="linear_acceleration.y"/>
+      <state_interface name="linear_acceleration.z"/>
+      <state_interface name="age_s"/>
+    </sensor>
+  </xacro:macro>
+
+  <!-- Simulation backend: single MujocoSystem exports 12 joints + simulated IMU -->
+  <xacro:if value="${'$(arg backend)' == 'sim'}">
+    <ros2_control name="DogSystem" type="system">
+      <hardware>
+        <plugin>dog_sim_control/MujocoSystem</plugin>
+      </hardware>
+      <xacro:dog_leg prefix="fl" hip_dir="-1.0" thigh_dir="-1.0" calf_dir="-1.0"/>
+      <xacro:dog_leg prefix="fr" hip_dir="-1.0" thigh_dir="1.0"  calf_dir="1.0"/>
+      <xacro:dog_leg prefix="rl" hip_dir="1.0"  thigh_dir="-1.0" calf_dir="-1.0"/>
+      <xacro:dog_leg prefix="rr" hip_dir="1.0"  thigh_dir="1.0"  calf_dir="1.0"/>
+      <xacro:dog_imu_interfaces/>
+    </ros2_control>
+  </xacro:if>
+
+  <!-- Real-robot backend: J60System (4-bus CAN) + WitImuSensor (serial IMU) -->
+  <xacro:if value="${'$(arg backend)' == 'real'}">
+    <ros2_control name="DogSystem" type="system">
+      <hardware>
+        <plugin>dog_real_control/J60System</plugin>
+        <param name="arm">$(arg arm)</param>
+        <param name="set_zero_on_start">$(arg set_zero_on_start)</param>
+        <param name="can_rate_hz">$(arg can_rate_hz)</param>
+        <param name="can_timeout_raw">$(arg can_timeout_raw)</param>
+        <param name="shutdown_damping_s">$(arg shutdown_damping_s)</param>
+        <param name="shutdown_damping_kd">$(arg shutdown_damping_kd)</param>
+        <param name="feedback_timeout_s">$(arg feedback_timeout_s)</param>
+      </hardware>
+      <xacro:dog_leg prefix="fl" hip_dir="-1.0" thigh_dir="1.0"  calf_dir="-1.0"/>
+      <xacro:dog_leg prefix="fr" hip_dir="-1.0" thigh_dir="-1.0" calf_dir="1.0"/>
+      <xacro:dog_leg prefix="rl" hip_dir="1.0"  thigh_dir="1.0"  calf_dir="-1.0"/>
+      <xacro:dog_leg prefix="rr" hip_dir="1.0"  thigh_dir="-1.0" calf_dir="1.0"/>
+    </ros2_control>
+
+    <ros2_control name="DogImu" type="sensor">
+      <hardware>
+        <plugin>dog_real_control/WitImuSensor</plugin>
+        <param name="enabled">$(arg use_imu)</param>
+        <param name="port">$(arg imu_port)</param>
+        <param name="fallback_port">$(arg imu_fallback_port)</param>
+        <param name="baud">$(arg imu_baud)</param>
+        <param name="yaw_deg">$(arg imu_yaw_deg)</param>
+        <param name="sample_rate_hz">$(arg imu_sample_rate_hz)</param>
+        <param name="gyro_lpf_cutoff_hz">$(arg imu_gyro_lpf_hz)</param>
+        <param name="gyro_bias_calib_s">$(arg imu_bias_calib_s)</param>
+      </hardware>
+      <xacro:dog_imu_interfaces/>
+    </ros2_control>
+  </xacro:if>
+
+</robot>

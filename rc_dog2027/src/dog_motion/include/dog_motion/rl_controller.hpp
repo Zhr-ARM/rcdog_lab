@@ -1,36 +1,44 @@
 #pragma once
-#include "dog_motion/depth_preprocessor.hpp"
+
+#include <string>
+
 #include "dog_motion/observation_builder.hpp"
 #include "dog_motion/policy_runtime.hpp"
+
 namespace dog_motion
 {
-// The action stays in network order; target is returned in ROS joint order.
-Joints action_to_target(const PolicyContract &, const Actions &);
+
 class TargetLimiter
 {
 public:
-  explicit TargetLimiter(const PolicyContract &);
-  void reset(const Joints & actual);
-  Joints apply(const Joints & desired, double dt);
+  explicit TargetLimiter(const PolicyContract & contract);
+  void set_rates(const Joints & rates);
+  const Joints & rates() const noexcept {return rates_;}
+  void reset(const Joints & actual) noexcept;
+  Joints apply(const Joints & desired, double dt) noexcept;
+
 private:
   Joints lower_{}, upper_{}, rates_{}, previous_{};
 };
+
 class RlController
 {
 public:
   RlController(const std::string & directory, int threads);
-  void reset();
-  Joints update(const JointFeedback &, const BodyState &, const VelocityCommand &, const DepthFrame &);
-  const PolicyContract & contract() const {return runtime_.contract();}
-  const History & history() const {return observation_.history();}
-  double policy_ms() const {return policy_ms_;}
-  double estimator_ms() const {return estimator_ms_;}
+  void reset() noexcept;
+  void set_command_acceleration_limit(const VelocityCommand & limits);
+  Joints update(
+    const JointFeedback & joints, const BodyState & body, const VelocityCommand & command);
+  const PolicyContract & contract() const noexcept {return runtime_.contract();}
+  double policy_ms() const noexcept {return policy_ms_;}
+
 private:
   PolicyRuntime runtime_;
   ObservationBuilder observation_;
-  DepthPreprocessor depth_;
   Actions previous_{};
-  std::size_t tick_{0};
-  double policy_ms_{0}, estimator_ms_{0};
+  VelocityCommand smoothed_command_{};
+  VelocityCommand cmd_acc_limits_{};
+  double policy_ms_{0.0};
 };
-}
+
+}  // namespace dog_motion

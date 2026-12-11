@@ -1,0 +1,7 @@
+<library path="dog_motion_plugin">
+  <class name="dog_motion/MotionController"
+         type="dog_motion::MotionController"
+         base_class_type="controller_interface::ControllerInterface">
+    <description>1000Hz zero-copy posture, kinematic gait, and universal ONNX RL controller.</description>
+  </class>
+</library>

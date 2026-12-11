@@ -1,0 +1,75 @@
+dog_motion_controller:
+  ros__parameters:
+    mode: rl
+    inference_threads: 1
+
+    # 4.0s 起立与 3.6s 卧倒参数（URDF 关节侧）
+    stand_position:
+      [0.0, -2.11744715, 1.45661824,
+       0.0, -2.11744715, 1.45661824,
+       0.0, -2.11744715, 1.45661824,
+       0.0, -2.11744715, 1.45661824]
+    lie_position:
+      [0.0, -1.25, 0.05,
+       0.0, -1.25, 0.05,
+       0.0, -1.25, 0.05,
+       0.0, -1.25, 0.05]
+    p: [35.0, 35.0, 36.0, 35.0, 35.0, 36.0, 35.0, 35.0, 36.0, 35.0, 35.0, 36.0]
+    d: [1.6, 1.6, 2.4, 1.6, 1.6, 2.4, 1.6, 1.6, 2.4, 1.6, 1.6, 2.4]
+    rise_torque_ff: [0.0, -4.0, 0.0, 0.0, -4.0, 0.0, 0.0, -4.0, 0.0, 0.0, -4.0, 0.0]
+    torque_ff: [-2.7, 0.4, 3.6, 2.7, 0.4, 3.6, -2.9, 0.4, 3.8, 2.9, 0.4, 3.8]
+    hold_time: 0.5
+    transition_time: 2.5
+    feedforward_transition_time: 1.0
+    lie_ff_release_time: 0.6
+    lie_transition_time: 2.5
+    lie_relax_time: 0.5
+    lie_hold_d: 1.0
+
+    # RL 交接与 1000Hz 安全哨兵参数（仿真与实机默认倾角上限均为 60°）
+    handoff_time: 0.4
+    imu_timeout: 0.2
+    policy_output_timeout: 0.15
+    input_timeout: 0.25
+    max_tilt_deg: 60.0
+    fault_damping_kd: 1.8
+    rl_command_acceleration_limit: [1.2, 0.8, 1.0]
+    rl_kp_override: [0.0, 0.0, 0.0]
+    rl_kd_override: [0.0, 0.0, 0.0]
+    rl_target_rate_override: [0.0, 0.0, 0.0]
+
+    # 1000Hz 逆运动学开环位控参数
+    kinematic:
+      frequency_hz: 1.55
+      max_frequency_hz: 1.90
+      duty_factor: 0.62
+      swing_height: 0.11
+      swing_rise_fraction: 0.38
+      swing_velocity_match: 0.15
+      stance_arch_depth: 0.0
+      command_limit: [0.50, 0.50, 0.80]
+      command_acceleration_limit: [1.80, 1.50, 2.50]
+      command_filter_window: 0.08
+      velocity_deadband: 0.01
+      phase_offsets: [0.0, 0.5, 0.5, 0.0]
+      nominal_foot_offset: [0.0, 0.0, 0.0175, 0.0, 0.0, 0.0175, 0.0, 0.0, 0.0175, 0.0, 0.0, 0.0175]
+      max_half_stride_x: 0.145
+      max_half_stride_y: 0.115
+      mode_blend_duration: 0.25
+      gain_blend_duration: 0.06
+      step_in_place: false
+      stance_kp: [55.0, 55.0, 82.0]
+      stance_kd: [2.3, 1.6, 2.3]
+      swing_kp: [32.0, 32.0, 50.0]
+      swing_kd: [1.2, 1.1, 1.4]
+      hold_kp: [45.0, 45.0, 45.0]
+      hold_kd: [1.5, 1.5, 1.5]
+      imu:
+        enabled: true
+        kp_rp: [0.55, 0.55]
+        kd_rp: [0.035, 0.035]
+        yaw_rate_kp: 0.45
+
+    velocity_topic: /cmd_vel
+    posture_topic: /dog_motion/posture
+    estop_topic: /dog_motion/estop

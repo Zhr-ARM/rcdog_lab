@@ -1,0 +1,12 @@
+<library path="dog_real_control_plugins">
+  <class name="dog_real_control/J60System"
+         type="dog_real_control::J60System"
+         base_class_type="hardware_interface::SystemInterface">
+    <description>4-bus 500Hz lock-free J60 SocketCAN SystemInterface for RCDog.</description>
+  </class>
+  <class name="dog_real_control/WitImuSensor"
+         type="dog_real_control::WitImuSensor"
+         base_class_type="hardware_interface::SensorInterface">
+    <description>Low-latency WitMotion serial IMU SensorInterface for RCDog.</description>
+  </class>
+</library>

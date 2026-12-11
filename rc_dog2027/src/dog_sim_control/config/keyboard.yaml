@@ -1,0 +1,9 @@
+dog_sim_control:
+  ros__parameters:
+    keyboard:
+      enabled: true
+      max_vx: 1.0
+      max_vy: 1.0
+      max_wz: 1.0
+      initial_gear: 1.0
+      gui_timeout: 0.25

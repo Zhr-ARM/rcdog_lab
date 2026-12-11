@@ -1,1 +1,0 @@
-"""RCDog-specific perception models."""

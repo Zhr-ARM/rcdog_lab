@@ -1,71 +1,105 @@
 #include "dog_motion/rl_controller.hpp"
+
 #include <algorithm>
 #include <chrono>
+#include <cmath>
 #include <stdexcept>
+
 namespace dog_motion
 {
-Joints action_to_target(const PolicyContract & c, const Actions & action)
-{
-  Joints target{};
-  for (std::size_t n = 0; n < kJointCount; ++n) {
-    const auto r = kNetworkToRos[n];
-    const double scale = r % 3 == 0 ? c.hip_action_scale : c.action_scale;
-    target[r] = std::clamp(c.defaults[r] + scale * action[n],
-      c.absolute_clip[0], c.absolute_clip[1]);
-  }
-  return target;
-}
+
 TargetLimiter::TargetLimiter(const PolicyContract & c) : rates_(c.target_rates)
 {
-  if (c.joint_limit_factor <= 0 || c.joint_limit_factor > 1 ||
-    c.absolute_clip[0] >= c.absolute_clip[1])
-  {throw std::invalid_argument("策略目标范围参数错误");}
-  for (std::size_t j = 0; j < kJointCount; ++j) {
-    if (c.hard_lower[j] >= c.hard_upper[j] || rates_[j] <= 0) {
-      throw std::invalid_argument("关节目标边界或变化速率参数错误");
+  if (c.joint_limit_factor <= 0.0 || c.joint_limit_factor > 1.0) {
+    throw std::invalid_argument("Invalid joint_limit_factor");
+  }
+  for (std::size_t j = 0U; j < kJointCount; ++j) {
+    if (c.hard_lower[j] >= c.hard_upper[j] || rates_[j] <= 0.0) {
+      throw std::invalid_argument("Invalid joint limits or target rates");
     }
-    const double center = (c.hard_lower[j] + c.hard_upper[j]) * 0.5;
-    const double half = (c.hard_upper[j] - c.hard_lower[j]) * c.joint_limit_factor * 0.5;
-    lower_[j] = std::max(c.absolute_clip[0], center - half);
-    upper_[j] = std::min(c.absolute_clip[1], center + half);
-    if (lower_[j] >= upper_[j]) {throw std::invalid_argument("关节范围与绝对目标范围无交集");}
+    const double center = 0.5 * (c.hard_lower[j] + c.hard_upper[j]);
+    const double half = 0.5 * (c.hard_upper[j] - c.hard_lower[j]) * c.joint_limit_factor;
+    lower_[j] = center - half;
+    upper_[j] = center + half;
   }
 }
-void TargetLimiter::reset(const Joints & actual)
+
+void TargetLimiter::set_rates(const Joints & rates)
 {
-  for (std::size_t j = 0; j < kJointCount; ++j) {
+  for (double r : rates) {
+    if (!(r > 0.0) || !std::isfinite(r)) {
+      throw std::invalid_argument("target_rate override must be positive finite");
+    }
+  }
+  rates_ = rates;
+}
+
+void TargetLimiter::reset(const Joints & actual) noexcept
+{
+  for (std::size_t j = 0U; j < kJointCount; ++j) {
     previous_[j] = std::clamp(actual[j], lower_[j], upper_[j]);
   }
 }
-Joints TargetLimiter::apply(const Joints & desired, double dt)
+
+Joints TargetLimiter::apply(const Joints & desired, double dt) noexcept
 {
-  for (std::size_t j = 0; j < kJointCount; ++j) {
-    const double target = std::clamp(desired[j], lower_[j], upper_[j]);
+  for (std::size_t j = 0U; j < kJointCount; ++j) {
+    const double tgt = std::clamp(desired[j], lower_[j], upper_[j]);
     const double step = rates_[j] * dt;
-    previous_[j] = std::clamp(previous_[j] +
-      std::clamp(target - previous_[j], -step, step), lower_[j], upper_[j]);
+    previous_[j] = std::clamp(
+      previous_[j] + std::clamp(tgt - previous_[j], -step, step), lower_[j], upper_[j]);
   }
   return previous_;
 }
+
 RlController::RlController(const std::string & directory, int threads)
-: runtime_(directory, threads), observation_(runtime_.contract().defaults) {}
-void RlController::reset()
-{runtime_.reset(); observation_.reset(); depth_.reset(); previous_.fill(0); tick_ = 0;}
-Joints RlController::update(const JointFeedback & joints, const BodyState & body,
-  const VelocityCommand & command, const DepthFrame & depth)
+: runtime_(directory, threads),
+  observation_(runtime_.contract()),
+  cmd_acc_limits_(runtime_.contract().command_acceleration_limits) {}
+
+void RlController::set_command_acceleration_limit(const VelocityCommand & limits)
 {
-  const auto & history = observation_.update(joints, body, command, previous_);
-  if (tick_ % 5 == 0) {
-    const auto start = std::chrono::steady_clock::now();
-    runtime_.estimate(history, depth_.update(depth));
-    estimator_ms_ = std::chrono::duration<double, std::milli>(
-      std::chrono::steady_clock::now() - start).count();
+  for (double v : limits) {
+    if (!(v > 0.0) || !std::isfinite(v)) {
+      throw std::invalid_argument("rl_command_acceleration_limit must be positive");
+    }
   }
-  const auto start = std::chrono::steady_clock::now();
-  previous_ = runtime_.act(history);
-  policy_ms_ = std::chrono::duration<double, std::milli>(
-    std::chrono::steady_clock::now() - start).count();
-  ++tick_;
-  return action_to_target(runtime_.contract(), previous_);
+  cmd_acc_limits_ = limits;
 }
+
+void RlController::reset() noexcept
+{
+  observation_.reset();
+  previous_.fill(0.0F);
+  smoothed_command_.fill(0.0);
 }
+
+Joints RlController::update(
+  const JointFeedback & joints, const BodyState & body, const VelocityCommand & command)
+{
+  const auto & c = runtime_.contract();
+  for (std::size_t i = 0U; i < 3U; ++i) {
+    const double max_d = cmd_acc_limits_[i] * c.policy_period_s;
+    smoothed_command_[i] += std::clamp(command[i] - smoothed_command_[i], -max_d, max_d);
+  }
+  const float * hist_ptr = observation_.update(joints, body, smoothed_command_, previous_);
+  const auto t0 = std::chrono::steady_clock::now();
+  Actions act = runtime_.act(hist_ptr, c.history_size());
+  const auto t1 = std::chrono::steady_clock::now();
+  policy_ms_ = std::chrono::duration<double, std::milli>(t1 - t0).count();
+
+  const float clip = static_cast<float>(c.action_clip);
+  for (float & v : act) {
+    if (!std::isfinite(v)) {throw std::runtime_error("RL policy output contains NaN/Inf");}
+    v = std::clamp(v, -clip, clip);
+  }
+  previous_ = act;
+
+  Joints target{};
+  for (std::size_t j = 0U; j < kJointCount; ++j) {
+    target[j] = c.defaults[j] + c.action_scales[j] * static_cast<double>(previous_[j]);
+  }
+  return target;
+}
+
+}  // namespace dog_motion

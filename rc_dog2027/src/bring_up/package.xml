@@ -1,18 +1,20 @@
 <?xml version="1.0"?>
+<?xml-model href="http://download.ros.org/schema/package_format3.xsd" schematypens="http://www.w3.org/2001/XMLSchema"?>
 <package format="3">
   <name>bring_up</name>
-  <version>0.1.0</version>
-  <description>Unified simulation and future real-robot launch entry points for RCDog.</description>
-  <maintainer email="zhr@example.com">zhr</maintainer>
-  <license>GPL-3.0-only</license>
+  <version>2.0.0</version>
+  <description>Top-level simulation and real-robot launch composition for RCDog.</description>
+  <maintainer email="zhr@rcdog.local">zhr</maintainer>
+  <license>Apache-2.0</license>
+
   <buildtool_depend>ament_cmake</buildtool_depend>
-  <exec_depend>ament_index_python</exec_depend>
-  <exec_depend>launch</exec_depend>
-  <exec_depend>python3</exec_depend>
-  <!-- 依赖方向由启动包指向功能包，功能包不依赖 bring_up。 -->
   <exec_depend>description</exec_depend>
-  <exec_depend>sim_controller</exec_depend>
-  <exec_depend>dog_control</exec_depend>
   <exec_depend>dog_motion</exec_depend>
-  <export><build_type>ament_cmake</build_type></export>
+  <exec_depend>dog_real_control</exec_depend>
+  <exec_depend>dog_sim_control</exec_depend>
+  <exec_depend>dog_teleop</exec_depend>
+
+  <export>
+    <build_type>ament_cmake</build_type>
+  </export>
 </package>

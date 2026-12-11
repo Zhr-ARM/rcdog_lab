@@ -1,0 +1,268 @@
+{
+  "schema_version": "1.0",
+  "meta": {
+    "name": "cdut_dog_dreamwaq_iter5200",
+    "algorithm": "dreamwaq",
+    "source_checkpoint": "/root/gpufree-data/dreamwaq/legged_gym/logs/cdut_dog/Dec09_12-33-54_/model_5200.pt",
+    "iteration": 5200,
+    "exported_at": "2026-12-09T15:33:22",
+    "onnx_file": "policy.onnx",
+    "onnx_sha256": "22aca79aee59d1571f9a5c5c9881daa0a0fa66ab66f52f42b6390f61e02ded4c",
+    "fixed_norm": false,
+    "baked_obs_rms": true,
+    "baked_true_vel_rms": true
+  },
+  "onnx_io": {
+    "input_name": "obs_history",
+    "output_name": "actions",
+    "aux_outputs": [
+      "est_vel"
+    ]
+  },
+  "control": {
+    "control_dt": 0.02,
+    "train_sim_dt": 0.005,
+    "sim_dt": 0.002,
+    "action_clip": [
+      -100.0,
+      100.0
+    ],
+    "init_base_pos": [
+      0.0,
+      0.0,
+      0.37
+    ]
+  },
+  "joints": {
+    "names": [
+      "fl_hip_joint",
+      "fl_thigh_joint",
+      "fl_calf_joint",
+      "fr_hip_joint",
+      "fr_thigh_joint",
+      "fr_calf_joint",
+      "rl_hip_joint",
+      "rl_thigh_joint",
+      "rl_calf_joint",
+      "rr_hip_joint",
+      "rr_thigh_joint",
+      "rr_calf_joint"
+    ],
+    "default_pos": [
+      0.0,
+      -2.11744715,
+      1.45661824,
+      0.0,
+      -2.11744715,
+      1.45661824,
+      0.0,
+      -2.11744715,
+      1.45661824,
+      0.0,
+      -2.11744715,
+      1.45661824
+    ],
+    "action_scale": [
+      0.125,
+      0.25,
+      0.25,
+      0.125,
+      0.25,
+      0.25,
+      0.125,
+      0.25,
+      0.25,
+      0.125,
+      0.25,
+      0.25
+    ],
+    "kp": [
+      30.0,
+      30.0,
+      30.0,
+      30.0,
+      30.0,
+      30.0,
+      30.0,
+      30.0,
+      30.0,
+      30.0,
+      30.0,
+      30.0
+    ],
+    "kd": [
+      0.8,
+      0.8,
+      0.8,
+      0.8,
+      0.8,
+      0.8,
+      0.8,
+      0.8,
+      0.8,
+      0.8,
+      0.8,
+      0.8
+    ],
+    "torque_limits": [
+      19.94,
+      19.94,
+      61.0,
+      19.94,
+      19.94,
+      61.0,
+      19.94,
+      19.94,
+      61.0,
+      19.94,
+      19.94,
+      61.0
+    ],
+    "dof_pos_limits": [
+      [
+        -0.7,
+        0.7
+      ],
+      [
+        -3.35,
+        0.35
+      ],
+      [
+        0.0,
+        2.119891171751895
+      ],
+      [
+        -0.7,
+        0.7
+      ],
+      [
+        -3.35,
+        0.35
+      ],
+      [
+        0.0,
+        2.119891171751895
+      ],
+      [
+        -0.7,
+        0.7
+      ],
+      [
+        -3.35,
+        0.35
+      ],
+      [
+        0.0,
+        2.119891171751915
+      ],
+      [
+        -0.7,
+        0.7
+      ],
+      [
+        -3.35,
+        0.35
+      ],
+      [
+        0.0,
+        2.119891171751915
+      ]
+    ],
+    "dof_vel_limits": [
+      24.18,
+      24.18,
+      7.745,
+      24.18,
+      24.18,
+      7.745,
+      24.18,
+      24.18,
+      7.745,
+      24.18,
+      24.18,
+      7.745
+    ],
+    "armature": [
+      0.0015,
+      0.0015,
+      0.016,
+      0.0015,
+      0.0015,
+      0.016,
+      0.0015,
+      0.0015,
+      0.016,
+      0.0015,
+      0.0015,
+      0.016
+    ]
+  },
+  "observation": {
+    "obs_dim": 45,
+    "history_len": 5,
+    "history_order": "oldest_first",
+    "history_init": "repeat_first",
+    "obs_clip": [
+      -100.0,
+      100.0
+    ],
+    "terms": [
+      {
+        "name": "base_ang_vel",
+        "dim": 3,
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "name": "projected_gravity",
+        "dim": 3,
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "name": "commands",
+        "dim": 3,
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "name": "dof_pos_rel",
+        "dim": 12,
+        "scale": 1.0
+      },
+      {
+        "name": "dof_vel",
+        "dim": 12,
+        "scale": 1.0
+      },
+      {
+        "name": "last_actions",
+        "dim": 12,
+        "scale": 1.0
+      }
+    ]
+  },
+  "commands": {
+    "lin_vel_x": [
+      -1.0,
+      1.0
+    ],
+    "lin_vel_y": [
+      -1.0,
+      1.0
+    ],
+    "ang_vel_yaw": [
+      -1.0,
+      1.0
+    ]
+  }
+}

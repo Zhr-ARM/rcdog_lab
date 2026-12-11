@@ -1,7 +1,0 @@
-<library path="joint_command_controller">
-  <class name="dog_control/JointCommandController"
-         type="dog_control::JointCommandController"
-         base_class_type="controller_interface::ControllerInterface">
-    <description>Forward 12 joint PD commands and publish position, velocity and effort.</description>
-  </class>
-</library>

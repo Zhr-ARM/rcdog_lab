@@ -34,7 +34,7 @@ public:
     turn_axis_ = static_cast<int>(declare_parameter<int>("turn_axis", 3));
 
     fwd_sign_ = declare_parameter<double>("forward_sign", 1.0);
-    lat_sign_ = declare_parameter<double>("lateral_sign", -1.0);
+    lat_sign_ = declare_parameter<double>("lateral_sign", 1.0);
     turn_sign_ = declare_parameter<double>("turn_sign", 1.0);
     deadzone_ = declare_parameter<double>("deadzone", 0.08);
     debounce_s_ = declare_parameter<double>("debounce_s", 0.30);
@@ -132,7 +132,7 @@ private:
 
   int toggle_btn_idx_{0}, lie_btn_idx_{1}, kin_btn_idx_{2}, stand_btn_idx_{3}, estop_btn_idx_{5};
   int fwd_axis_{1}, lat_axis_{0}, turn_axis_{3};
-  double fwd_sign_{1.0}, lat_sign_{-1.0}, turn_sign_{1.0};
+  double fwd_sign_{1.0}, lat_sign_{1.0}, turn_sign_{1.0};
   double deadzone_{0.08}, debounce_s_{0.30};
 
   BtnState toggle_btn_{}, lie_btn_{}, kin_btn_{}, stand_btn_{}, estop_btn_{};

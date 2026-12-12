@@ -20,7 +20,7 @@ dog_teleop_node:
     lateral_axis: 0
     turn_axis: 3
     forward_sign: 1.0
-    lateral_sign: -1.0
+    lateral_sign: 1.0     # joy_linux 的 axes[0] 左正右负，与机身 vy 同向
     turn_sign: 1.0
     deadzone: 0.08
     debounce_s: 0.30

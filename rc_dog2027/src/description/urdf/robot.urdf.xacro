@@ -15,15 +15,18 @@
   <xacro:arg name="imu_port" default="/dev/ttyimu_ch340"/>
   <xacro:arg name="imu_fallback_port" default="/dev/ttyUSB0"/>
   <xacro:arg name="imu_baud" default="230400"/>
-  <xacro:arg name="imu_yaw_deg" default="180.0"/>
+  <xacro:arg name="imu_yaw_deg" default="0.0"/>
   <xacro:arg name="imu_sample_rate_hz" default="200.0"/>
   <xacro:arg name="imu_gyro_lpf_hz" default="30.0"/>
   <xacro:arg name="imu_bias_calib_s" default="0.5"/>
 
   <xacro:include filename="$(find description)/urdf/robot.urdf"/>
 
-  <xacro:macro name="dog_joint" params="joint_name dir red">
+  <xacro:macro name="dog_joint" params="joint_name dir red can_interface">
     <joint name="${joint_name}">
+      <xacro:if value="${can_interface != ''}">
+        <param name="can_interface">${can_interface}</param>
+      </xacro:if>
       <param name="motor_direction">${dir}</param>
       <param name="external_reduction">${red}</param>
       <param name="position_offset">0.0</param>
@@ -37,10 +40,10 @@
     </joint>
   </xacro:macro>
 
-  <xacro:macro name="dog_leg" params="prefix hip_dir thigh_dir calf_dir">
-    <xacro:dog_joint joint_name="${prefix}_hip_joint"   dir="${hip_dir}"   red="1.0"/>
-    <xacro:dog_joint joint_name="${prefix}_thigh_joint" dir="${thigh_dir}" red="1.0"/>
-    <xacro:dog_joint joint_name="${prefix}_calf_joint"  dir="${calf_dir}"  red="2.0"/>
+  <xacro:macro name="dog_leg" params="prefix hip_dir thigh_dir calf_dir can_interface:=''">
+    <xacro:dog_joint joint_name="${prefix}_hip_joint"   dir="${hip_dir}"   red="1.0" can_interface="${can_interface}"/>
+    <xacro:dog_joint joint_name="${prefix}_thigh_joint" dir="${thigh_dir}" red="1.0" can_interface="${can_interface}"/>
+    <xacro:dog_joint joint_name="${prefix}_calf_joint"  dir="${calf_dir}"  red="2.0" can_interface="${can_interface}"/>
   </xacro:macro>
 
   <xacro:macro name="dog_imu_interfaces">
@@ -86,10 +89,11 @@
         <param name="shutdown_damping_kd">$(arg shutdown_damping_kd)</param>
         <param name="feedback_timeout_s">$(arg feedback_timeout_s)</param>
       </hardware>
-      <xacro:dog_leg prefix="fl" hip_dir="-1.0" thigh_dir="1.0"  calf_dir="-1.0"/>
-      <xacro:dog_leg prefix="fr" hip_dir="-1.0" thigh_dir="-1.0" calf_dir="1.0"/>
-      <xacro:dog_leg prefix="rl" hip_dir="1.0"  thigh_dir="1.0"  calf_dir="-1.0"/>
-      <xacro:dog_leg prefix="rr" hip_dir="1.0"  thigh_dir="-1.0" calf_dir="1.0"/>
+      <!-- MID360 is forward. CAN names label adapter channels, not physical legs. -->
+      <xacro:dog_leg prefix="fl" can_interface="can_rh" hip_dir="-1.0" thigh_dir="-1.0" calf_dir="1.0"/>
+      <xacro:dog_leg prefix="fr" can_interface="can_lh" hip_dir="-1.0" thigh_dir="1.0" calf_dir="-1.0"/>
+      <xacro:dog_leg prefix="rl" can_interface="can_rf" hip_dir="1.0" thigh_dir="-1.0" calf_dir="1.0"/>
+      <xacro:dog_leg prefix="rr" can_interface="can_lf" hip_dir="1.0" thigh_dir="1.0" calf_dir="-1.0"/>
     </ros2_control>
 
     <ros2_control name="DogImu" type="sensor">

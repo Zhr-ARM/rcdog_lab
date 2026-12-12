@@ -1,5 +1,6 @@
 """配置并激活 1000Hz dog_motion_controller 插件（及可选官方状态广播器）。"""
 import os
+from pathlib import Path
 import tempfile
 
 from ament_index_python.packages import get_package_share_directory
@@ -11,10 +12,9 @@ import yaml
 
 
 def _default_model_dir(share_dir: str) -> str:
-    candidate = os.path.join(share_dir, 'models', 'dreamwaq', 'Dec10_12-30-01_iter7700')
-    if os.path.isdir(candidate):
-        return candidate
-    return os.path.join(share_dir, 'models', 'dreamwaq', 'teammate_Dec09_12-33-54_iter5200')
+    share = Path(share_dir)
+    entry = (share / 'config' / 'default_model.txt').read_text(encoding='utf-8').strip()
+    return str(share / 'models' / entry)
 
 
 def _spawn_setup(context):
@@ -30,6 +30,7 @@ def _spawn_setup(context):
         'dog_motion_controller': {
             'ros__parameters': {
                 'mode': mode,
+                'gamepad_input': LaunchConfiguration('gamepad_input').perform(context).lower() == 'true',
                 'model_dir': model_dir,
                 'max_tilt_deg': max_tilt,
             }
@@ -84,6 +85,7 @@ def generate_launch_description():
     share = get_package_share_directory('dog_motion')
     return LaunchDescription([
         DeclareLaunchArgument('mode', default_value='rl', choices=['rl', 'kinematic', 'stand']),
+        DeclareLaunchArgument('gamepad_input', default_value='false', choices=['true', 'false']),
         DeclareLaunchArgument('model_dir', default_value=_default_model_dir(share)),
         DeclareLaunchArgument('max_tilt_deg', default_value='60.0'),
         DeclareLaunchArgument('stand_kp', default_value='0.0'),

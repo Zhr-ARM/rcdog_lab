@@ -35,6 +35,7 @@ def generate_launch_description():
     ])
     kb_active = PythonExpression([
         "'", mode, "' in ('rl', 'kinematic') and '",
+        LaunchConfiguration('use_gamepad'), "'.lower() != 'true' and '",
         LaunchConfiguration('keyboard'), "'.lower() == 'true' and (", show_gui, ")"
     ])
 
@@ -79,6 +80,7 @@ def generate_launch_description():
             condition=IfCondition(has_motion),
             launch_arguments={
                 'mode': mode,
+                'gamepad_input': LaunchConfiguration('use_gamepad'),
                 'model_dir': LaunchConfiguration('model_dir'),
                 'max_tilt_deg': LaunchConfiguration('max_tilt_deg'),
                 'publish_states': LaunchConfiguration('publish_states'),

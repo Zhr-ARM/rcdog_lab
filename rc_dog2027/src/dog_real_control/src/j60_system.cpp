@@ -80,7 +80,21 @@ hardware_interface::CallbackReturn J60System::on_init(
       {
         throw std::invalid_argument(std::string("Missing/mismatched joint interfaces: ") + name);
       }
-      const double dir = parse_double(it->parameters, "motor_direction", 1.0);
+      const auto b = i / dog_hw::kMotorsPerBus;
+      if (!it->parameters.count("can_interface") || !it->parameters.count("motor_direction")) {
+        throw std::invalid_argument(std::string("Missing CAN interface or direction on ") + name);
+      }
+      const auto & bus = it->parameters.at("can_interface");
+      if (i % dog_hw::kMotorsPerBus == 0U) {
+        const auto end = can_interfaces_.begin() + b;
+        if (bus.empty() || std::find(can_interfaces_.begin(), end, bus) != end) {
+          throw std::invalid_argument("Missing or duplicate CAN interface: " + bus);
+        }
+        can_interfaces_[b] = bus;
+      } else if (bus != can_interfaces_[b]) {
+        throw std::invalid_argument(std::string("Inconsistent CAN interface on ") + name);
+      }
+      const double dir = std::stod(it->parameters.at("motor_direction"));
       const double red = parse_double(it->parameters, "external_reduction", 1.0);
       const double off = parse_double(it->parameters, "position_offset", 0.0);
       if ((dir != 1.0 && dir != -1.0) || !std::isfinite(red) || red <= 0.0 || !std::isfinite(off)) {
@@ -88,6 +102,11 @@ hardware_interface::CallbackReturn J60System::on_init(
       }
       transmissions_[i] = {dir, red, off};
     }
+
+    RCLCPP_INFO(rclcpp::get_logger("J60System"),
+      "Leg mapping FL=%s FR=%s RL=%s RR=%s",
+      can_interfaces_[0].c_str(), can_interfaces_[1].c_str(),
+      can_interfaces_[2].c_str(), can_interfaces_[3].c_str());
 
     armed_ = parse_bool(info_.hardware_parameters, "arm", true);
     set_zero_on_start_ = parse_bool(info_.hardware_parameters, "set_zero_on_start", true);
@@ -145,7 +164,7 @@ hardware_interface::CallbackReturn J60System::on_configure(const rclcpp_lifecycl
   std::string err;
   for (std::size_t b = 0U; b < dog_hw::kBusCount; ++b) {
     buses_[b] = std::make_unique<J60CanBus>();
-    if (!buses_[b]->open(kCanInterfaces[b], err)) {
+    if (!buses_[b]->open(can_interfaces_[b], err)) {
       RCLCPP_ERROR(rclcpp::get_logger("J60System"), "CAN open failed: %s", err.c_str());
       close_buses();
       return hardware_interface::CallbackReturn::ERROR;
@@ -241,7 +260,8 @@ hardware_interface::CallbackReturn J60System::on_activate(const rclcpp_lifecycle
     if (!buses_[b]->start_cyclic(can_rate_hz_, err) ||
       !buses_[b]->wait_initial_feedback(kInitialFeedbackTimeout))
     {
-      RCLCPP_ERROR(rclcpp::get_logger("J60System"), "Bus %s cyclic startup/feedback failed", kCanInterfaces[b]);
+      RCLCPP_ERROR(rclcpp::get_logger("J60System"), "Bus %s cyclic startup/feedback failed",
+        can_interfaces_[b].c_str());
       stop_motors();
       close_buses();
       return hardware_interface::CallbackReturn::ERROR;

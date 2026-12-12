@@ -49,4 +49,12 @@ install(FILES "${DOG_MOTION_ORT_LIBRARY}" DESTINATION lib/${PROJECT_NAME}/runtim
 install(DIRECTORY include/ DESTINATION include)
 install(DIRECTORY config launch models DESTINATION share/${PROJECT_NAME})
 
+if(BUILD_TESTING)
+  enable_testing()
+  add_executable(test_rl_command_limiter test/test_rl_command_limiter.cpp)
+  target_include_directories(test_rl_command_limiter PRIVATE include)
+  ament_target_dependencies(test_rl_command_limiter description)
+  add_test(NAME rl_command_limiter COMMAND test_rl_command_limiter)
+endif()
+
 ament_package()

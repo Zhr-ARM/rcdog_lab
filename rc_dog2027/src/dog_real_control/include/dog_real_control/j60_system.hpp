@@ -15,9 +15,6 @@
 namespace dog_real_control
 {
 
-inline constexpr std::array<const char *, dog_hw::kBusCount> kCanInterfaces{
-  "can_lf", "can_rf", "can_lh", "can_rh"};
-
 class J60System final : public hardware_interface::SystemInterface
 {
 public:
@@ -53,6 +50,8 @@ private:
   bool stop_motors() noexcept;
   void close_buses() noexcept;
 
+  // Indexed in canonical FL, FR, RL, RR order, just like buses_.
+  std::array<std::string, dog_hw::kBusCount> can_interfaces_{};
   std::array<dog_hw::JointTransmission, dog_hw::kJointCount> transmissions_{};
   std::array<std::unique_ptr<J60CanBus>, dog_hw::kBusCount> buses_{};
   std::array<bool, dog_hw::kJointCount> enabled_{};

@@ -33,7 +33,14 @@ dog_motion_controller:
     input_timeout: 0.25
     max_tilt_deg: 60.0
     fault_damping_kd: 1.8
-    rl_command_acceleration_limit: [1.2, 0.8, 1.0]
+    # 仅影响摇杆离开死区时的起步手感 [纵向、横移、原地转向]，全零为线性。
+    gamepad_min_velocity: [0.28, 0.16, 0.48]
+    # RL 机身指令，按 [前进 m/s, 横移 m/s, 偏航 rad/s] 联合限速，后退单设正值。
+    rl_command_velocity_limit: [1.50, 1.0, 1.50]
+    rl_command_reverse_limit: 1.50
+    # 指令变化率 [m/s², m/s², rad/s²]。正常换向先减至零，急停独立处理。
+    rl_command_acceleration_limit: [1.0, 0.80, 0.80]
+    rl_command_deceleration_limit: [1.20, 0.80, 1.00]
     rl_kp_override: [0.0, 0.0, 0.0]
     rl_kd_override: [0.0, 0.0, 0.0]
     rl_target_rate_override: [0.0, 0.0, 0.0]

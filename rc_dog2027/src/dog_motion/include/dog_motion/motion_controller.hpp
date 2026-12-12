@@ -10,7 +10,7 @@
 #include <thread>
 
 #include <controller_interface/controller_interface.hpp>
-#include <geometry_msgs/msg/twist.hpp>
+#include <rclcpp/subscription_base.hpp>
 #include <std_msgs/msg/bool.hpp>
 #include <std_msgs/msg/string.hpp>
 
@@ -73,6 +73,7 @@ private:
     VelocityCommand velocity{};
     std::uint64_t seq{0U};
     bool reset{false};
+    bool input_locked{true};
   };
 
   struct RlReply
@@ -144,7 +145,7 @@ private:
   std::condition_variable infer_cv_;
   std::thread infer_thread_;
 
-  rclcpp::Subscription<geometry_msgs::msg::Twist>::SharedPtr vel_sub_;
+  rclcpp::SubscriptionBase::SharedPtr vel_sub_;
   rclcpp::Subscription<std_msgs::msg::String>::SharedPtr posture_sub_;
   rclcpp::Subscription<std_msgs::msg::Bool>::SharedPtr estop_sub_;
 };

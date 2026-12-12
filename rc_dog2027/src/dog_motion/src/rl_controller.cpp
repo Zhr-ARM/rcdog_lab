@@ -52,37 +52,31 @@ Joints TargetLimiter::apply(const Joints & desired, double dt) noexcept
   return previous_;
 }
 
-RlController::RlController(const std::string & directory, int threads)
+RlController::RlController(
+  const std::string & directory, int threads, const RlCommandLimits & limits)
 : runtime_(directory, threads),
   observation_(runtime_.contract()),
-  cmd_acc_limits_(runtime_.contract().command_acceleration_limits) {}
+  command_limiter_(limits, runtime_.contract().policy_period_s) {}
 
 void RlController::set_command_acceleration_limit(const VelocityCommand & limits)
 {
-  for (double v : limits) {
-    if (!(v > 0.0) || !std::isfinite(v)) {
-      throw std::invalid_argument("rl_command_acceleration_limit must be positive");
-    }
-  }
-  cmd_acc_limits_ = limits;
+  command_limiter_.set_rates(limits, limits, contract().policy_period_s);
 }
 
 void RlController::reset() noexcept
 {
   observation_.reset();
   previous_.fill(0.0F);
-  smoothed_command_.fill(0.0);
+  command_limiter_.reset();
 }
 
 Joints RlController::update(
-  const JointFeedback & joints, const BodyState & body, const VelocityCommand & command)
+  const JointFeedback & joints, const BodyState & body, const VelocityCommand & command,
+  bool input_locked)
 {
   const auto & c = runtime_.contract();
-  for (std::size_t i = 0U; i < 3U; ++i) {
-    const double max_d = cmd_acc_limits_[i] * c.policy_period_s;
-    smoothed_command_[i] += std::clamp(command[i] - smoothed_command_[i], -max_d, max_d);
-  }
-  const float * hist_ptr = observation_.update(joints, body, smoothed_command_, previous_);
+  const auto effective = command_limiter_.update(command, input_locked);
+  const float * hist_ptr = observation_.update(joints, body, effective, previous_);
   const auto t0 = std::chrono::steady_clock::now();
   Actions act = runtime_.act(hist_ptr, c.history_size());
   const auto t1 = std::chrono::steady_clock::now();

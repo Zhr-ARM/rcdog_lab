@@ -1,4 +1,5 @@
 #include "dog_motion/motion_controller.hpp"
+#include "dog_motion/gamepad_mapping.hpp"
 
 #include <algorithm>
 #include <chrono>
@@ -6,7 +7,10 @@
 #include <stdexcept>
 #include <vector>
 
+#include <geometry_msgs/msg/twist.hpp>
+#include <geometry_msgs/msg/vector3.hpp>
 #include <pluginlib/class_list_macros.hpp>
+#include <rclcpp/create_publisher.hpp>
 #include <rclcpp/logging.hpp>
 
 namespace dog_motion
@@ -57,7 +61,14 @@ controller_interface::CallbackReturn MotionController::on_init()
     auto_declare<double>("input_timeout", 0.25);
     auto_declare<double>("max_tilt_deg", 60.0);
     auto_declare<double>("fault_damping_kd", 1.8);
-    auto_declare<std::vector<double>>("rl_command_acceleration_limit", {1.2, 0.8, 1.0});
+    const RlCommandLimits limits;
+    auto declare3 = [this](const char * name, const VelocityCommand & values) {
+        auto_declare<std::vector<double>>(name, {values.begin(), values.end()});
+      };
+    declare3("rl_command_velocity_limit", limits.velocity);
+    auto_declare<double>("rl_command_reverse_limit", limits.reverse);
+    declare3("rl_command_acceleration_limit", limits.acceleration);
+    declare3("rl_command_deceleration_limit", limits.deceleration);
     auto_declare<std::vector<double>>("rl_kp_override", {0.0, 0.0, 0.0});
     auto_declare<std::vector<double>>("rl_kd_override", {0.0, 0.0, 0.0});
     auto_declare<std::vector<double>>("rl_target_rate_override", {0.0, 0.0, 0.0});
@@ -93,6 +104,8 @@ controller_interface::CallbackReturn MotionController::on_init()
     auto_declare<std::vector<double>>("kinematic.imu.kd_rp", {0.035, 0.035});
     auto_declare<double>("kinematic.imu.yaw_rate_kp", kc.imu.yaw_rate_kp);
 
+    auto_declare<bool>("gamepad_input", false);
+    declare3("gamepad_min_velocity", {0.0, 0.0, 0.0});
     auto_declare<std::string>("velocity_topic", "/cmd_vel");
     auto_declare<std::string>("posture_topic", "/dog_motion/posture");
     auto_declare<std::string>("estop_topic", "/dog_motion/estop");
@@ -188,6 +201,7 @@ controller_interface::CallbackReturn MotionController::on_configure(
     }
     min_upright_cos_ = std::cos(max_tilt_deg_ * kPi / 180.0);
 
+    GamepadMapping gamepad{};
     if (mode_ != "rl") {
       KinematicConfig kc;
       kc.frequency_hz = n->get_parameter("kinematic.frequency_hz").as_double();
@@ -198,6 +212,8 @@ controller_interface::CallbackReturn MotionController::on_configure(
       kc.swing_velocity_match = n->get_parameter("kinematic.swing_velocity_match").as_double();
       kc.stance_arch_depth = n->get_parameter("kinematic.stance_arch_depth").as_double();
       kc.command_limit = get3("kinematic.command_limit");
+      gamepad.scale = kc.command_limit;
+      gamepad.reverse = kc.command_limit[0];
       kc.command_acceleration_limit = get3("kinematic.command_acceleration_limit");
       kc.command_filter_window = n->get_parameter("kinematic.command_filter_window").as_double();
       kc.velocity_deadband = n->get_parameter("kinematic.velocity_deadband").as_double();
@@ -223,15 +239,23 @@ controller_interface::CallbackReturn MotionController::on_configure(
     } else {
       const auto model_dir = n->get_parameter("model_dir").as_string();
       const int threads = static_cast<int>(n->get_parameter("inference_threads").as_int());
-      rl_ = std::make_unique<RlController>(model_dir, threads);
+      const RlCommandLimits limits{
+        get3("rl_command_velocity_limit"), n->get_parameter("rl_command_reverse_limit").as_double(),
+        get3("rl_command_acceleration_limit"), get3("rl_command_deceleration_limit")};
+      gamepad.scale = limits.velocity;
+      gamepad.reverse = limits.reverse;
+      rl_ = std::make_unique<RlController>(model_dir, threads, limits);
       const auto & c = rl_->contract();
       for (std::size_t j = 0U; j < kJointCount; ++j) {
         if (std::abs(stand_cfg_.position[j] - c.defaults[j]) > 1.0e-5) {
           throw std::invalid_argument("stand_position differs from model default_pos");
         }
       }
-      const auto acc = get3("rl_command_acceleration_limit");
-      rl_->set_command_acceleration_limit(acc);
+      RCLCPP_INFO(n->get_logger(),
+        "RL commands vx=[-%.2f,%.2f] vy=%.2f yaw=%.2f accel=[%.2f,%.2f,%.2f] decel=[%.2f,%.2f,%.2f]",
+        limits.reverse, limits.velocity[0], limits.velocity[1], limits.velocity[2],
+        limits.acceleration[0], limits.acceleration[1], limits.acceleration[2],
+        limits.deceleration[0], limits.deceleration[1], limits.deceleration[2]);
 
       rl_kp_ = c.p;
       const auto kp_ovr = get3("rl_kp_override");
@@ -266,11 +290,32 @@ controller_interface::CallbackReturn MotionController::on_configure(
       rl_->reset();
     }
 
-    vel_sub_ = n->create_subscription<geometry_msgs::msg::Twist>(
-      n->get_parameter("velocity_topic").as_string(), rclcpp::QoS(1),
-      [this](const geometry_msgs::msg::Twist::SharedPtr m) {
-        vel_buf_.publish(VelSample{{m->linear.x, m->linear.y, m->angular.z}, steady_ns()});
-      });
+    // Exactly one input writes vel_buf_. /cmd_vel always uses SI units.
+    using Twist = geometry_msgs::msg::Twist;
+    using Axes = geometry_msgs::msg::Vector3;
+    const auto topic = n->get_parameter("velocity_topic").as_string();
+    if (n->get_parameter("gamepad_input").as_bool()) {
+      gamepad.minimum = get3("gamepad_min_velocity");
+      // Mirror requests for the existing recorder outside the realtime update loop.
+      auto requests = rclcpp::create_publisher<Twist>(*n, topic, rclcpp::QoS(1));
+      vel_sub_ = n->create_subscription<Axes>(
+        "/dog_motion/joy_axes", rclcpp::QoS(1),
+        [this, gamepad, requests](const Axes & axes) {
+          const auto v = gamepad.map({axes.x, axes.y, axes.z});
+          if (!v) {return;}
+          vel_buf_.publish(VelSample{*v, steady_ns()});
+          Twist msg;
+          msg.linear.x = (*v)[0];
+          msg.linear.y = (*v)[1];
+          msg.angular.z = (*v)[2];
+          requests->publish(msg);
+        });
+    } else {
+      vel_sub_ = n->create_subscription<Twist>(
+        topic, rclcpp::QoS(1), [this](const Twist & m) {
+          vel_buf_.publish(VelSample{{m.linear.x, m.linear.y, m.angular.z}, steady_ns()});
+        });
+    }
 
     posture_sub_ = n->create_subscription<std_msgs::msg::String>(
       n->get_parameter("posture_topic").as_string(), rclcpp::QoS(1).reliable(),
@@ -446,6 +491,19 @@ void MotionController::handle_user_action(double now)
   const int act = pending_action_.exchange(kActNone, std::memory_order_acq_rel);
   if (act == kActNone) {return;}
 
+  // In RL mode A only starts the handoff from a completed stand.
+  if (mode_ == "rl" && act == kActTogglePosture) {
+    if (phase_ == Phase::StandHold) {
+      phase_ = Phase::WaitingRl;
+      input_unlocked_ = false;
+      reset_rl_ = true;
+      next_policy_time_ = now;
+      min_valid_seq_ = req_seq_.load(std::memory_order_relaxed) + 1U;
+      RCLCPP_INFO(get_node()->get_logger(), "A pressed -> waiting for first RL target");
+    }
+    return;
+  }
+
   const bool want_lie = (act == kActTogglePosture || act == kActLie);
   const bool want_stand = (act == kActTogglePosture || act == kActStand);
 
@@ -524,7 +582,7 @@ void MotionController::infer_loop() noexcept
     rep.seq = req.seq;
     try {
       if (req.reset) {rl_->reset();}
-      rep.target = rl_->update(req.joints, req.body, req.velocity);
+      rep.target = rl_->update(req.joints, req.body, req.velocity, req.input_locked);
       rep.policy_ms = rl_->policy_ms();
       rep.valid = true;
     } catch (...) {
@@ -604,21 +662,15 @@ controller_interface::return_type MotionController::update(
     const double elapsed = now - start_time_;
     last_sent_ = stand_->command(elapsed);
     if (elapsed >= stand_->duration()) {
-      if (mode_ == "rl") {
-        phase_ = Phase::WaitingRl;
-        input_unlocked_ = false;
-        reset_rl_ = true;
-        next_policy_time_ = now;
-        min_valid_seq_ = req_seq_.load(std::memory_order_relaxed) + 1U;
-        RCLCPP_INFO(get_node()->get_logger(), "Stand complete -> waiting for first RL target");
-      } else if (mode_ == "kinematic") {
+      if (mode_ == "kinematic") {
         kinematic_->reset(last_sent_);
         lie_after_exit_ = false;
         phase_ = Phase::Kinematic;
         RCLCPP_INFO(get_node()->get_logger(), "Stand complete -> entered 1000 Hz kinematic mode");
       } else {
         phase_ = Phase::StandHold;
-        RCLCPP_INFO(get_node()->get_logger(), "Stand complete -> holding stand");
+        RCLCPP_INFO(get_node()->get_logger(), "Stand complete -> holding stand%s",
+          mode_ == "rl" ? " (press A to enter RL)" : "");
       }
     }
   } else if (phase_ == Phase::StandHold) {
@@ -664,7 +716,7 @@ controller_interface::return_type MotionController::update(
     if (rl_rep_buf_.consume_latest()) {
       const auto & rep = rl_rep_buf_.latest();
       if (rep.failed) {
-        fault_damping("RL ONNX inference exception");
+        fault_damping("Invalid RL input or inference exception");
       } else if (rep.valid && rep.seq >= min_valid_seq_) {
         policy_target_ = rep.target;
         last_policy_time_ = now;
@@ -685,7 +737,7 @@ controller_interface::return_type MotionController::update(
         if (phase_ != Phase::WaitingRl) {fault_damping("IMU timeout during RL");}
       } else {
         const auto seq = req_seq_.fetch_add(1U, std::memory_order_relaxed) + 1U;
-        rl_req_buf_.publish(RlRequest{joints_, body_, active_vel, seq, reset_rl_});
+        rl_req_buf_.publish(RlRequest{joints_, body_, active_vel, seq, reset_rl_, !input_unlocked_});
         reset_rl_ = false;
         req_seq_.store(seq, std::memory_order_release);
         infer_cv_.notify_one();

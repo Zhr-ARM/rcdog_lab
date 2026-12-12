@@ -3,16 +3,15 @@ joy_linux_node:
     dev: /dev/input/dog_remote
     dev_ff: ""
     deadzone: 0.05
-    autorepeat_rate: 20.0
+    autorepeat_rate: 50.0  # 只转发新 Joy，断流由运动控制器处理
     default_trig_val: true
 
 dog_teleop_node:
   ros__parameters:
     joy_topic: /joy
     posture_topic: /dog_motion/posture
-    cmd_vel_topic: /cmd_vel
     estop_topic: /dog_motion/estop
-    toggle_button: 0      # A: 起立 / 卧倒切换
+    toggle_button: 0      # A: RL 模式站立后进入策略，其他模式切换起立 / 卧倒
     lie_button: 1         # B: 卧倒
     kinematic_button: 2   # X: 进入 / 退出位控
     stand_button: 3       # Y: 起立
@@ -20,16 +19,8 @@ dog_teleop_node:
     forward_axis: 1
     lateral_axis: 0
     turn_axis: 3
-    max_vx: 0.50
-    max_vy: 0.25
-    max_wz: 0.70
-    min_vx: 0.28
-    min_vy: 0.16
-    min_wz: 0.48
     forward_sign: 1.0
     lateral_sign: -1.0
     turn_sign: 1.0
     deadzone: 0.08
     debounce_s: 0.30
-    joy_timeout_s: 0.50
-    publish_rate_hz: 50.0

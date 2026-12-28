@@ -1,0 +1,63 @@
+seed: 42
+device: cuda:0
+num_steps_per_env: 24
+max_iterations: 28000
+empirical_normalization: false
+obs_groups: {}
+clip_actions: null
+save_interval: 500
+experiment_name: cdutdog_parkour
+run_name: 2026-12-24_16-41-44_optb_v4_obstacles
+logger: tensorboard
+neptune_project: isaaclab
+wandb_project: isaaclab
+resume: true
+load_run: ^2026-12-23_11-28_optb_v3_flat$
+load_checkpoint: ^model_1999\.pt$
+class_name: cdutdog_parkour.tasks.ppo_cfg:CdutDogRunner
+policy:
+  init_noise_std: 1.0
+  noise_std_type: scalar
+  state_dependent_std: false
+  actor_obs_normalization: false
+  critic_obs_normalization: false
+  actor_hidden_dims:
+  - 512
+  - 256
+  - 128
+  critic_hidden_dims:
+  - 512
+  - 256
+  - 128
+  activation: elu
+algorithm:
+  num_learning_epochs: 6
+  num_mini_batches: 4
+  learning_rate: 0.001
+  schedule: adaptive
+  gamma: 0.99
+  lam: 0.95
+  entropy_coef: 0.01
+  desired_kl: 0.01
+  max_grad_norm: 1.0
+  value_loss_coef: 1.0
+  use_clipped_value_loss: true
+  clip_param: 0.2
+  normalize_advantage_per_mini_batch: false
+  rnd_cfg: null
+  symmetry_cfg: null
+  distill_all_envs: true
+  min_learning_rate: 5.0e-05
+  student_env_ratio: 0.25
+  warmup_iters:
+  - 0
+  - 1000
+  student_encoder_learning_rate: 0.0002
+  student_encoder_loss_coef: 1.0
+onnx_test_samples: 10
+launch_command: python -u scripts/train.py
+  --task cdutdog --obstacles --resume --load_run '^2026-12-23_11-28_optb_v3_flat$'
+  --checkpoint '^model_1999\.pt$' --max_iterations 28000 --student_env_ratio 0.25
+  --warmup_iters 0 1000 --run_name 2026-12-24_16-41-44_optb_v4_obstacles
+launch_cwd: JEPLO/training
+wandb_run_name: 2026-12-24_16-41-44_optb_v4_obstacles_2026-12-24_16-41-53

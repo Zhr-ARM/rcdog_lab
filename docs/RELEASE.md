@@ -1,38 +1,27 @@
-# 发布范围与提交说明
+# 发布范围与提交说明（v0.2.0）
 
-框架版本为 `v0.1.0`，与训练实验版本分别编号。主仓库包含源码、必要运行资源和文档，模型附件单独分发。
+框架版本已从 `v0.1.0` 升级至 **`v0.2.0`**（原 ODIN1 版本完整历史保留在标签 `v0.1.0`）。
 
-## 五组提交
+## v0.2.0 核心变更
 
-1. 发布基础：忽略规则、依赖说明、许可证和来源索引。
-2. 机器人与场地：USD、URDF、MJCF、网格和ODIN配置。
-3. 四阶段训练：公共环境、CTS／JEPA、任务、轮数和接续接口。
-4. 原生MuJoCo：场景、模型选择、构建入口与点云适配器。
-5. ROS2与文档：控制工作区、总README、模型使用和检查记录。
-
-## 主仓库收录
-
-- RCDog训练源码及其实际依赖的公共包。
-- train、play、sim2sim与实际调用的辅助模块。
-- 原生MuJoCo、ODIN适配器、ROS2五个包。
-- 当前实际加载的机器人资源、比赛地图和传感器配置。
-- 安装、训练阶段、模型和运行结果文档。
+1. **替换 `JEPLO/training/` 为 MID-360 `cdutdog_parkour` 体系**：
+   - 新增完整的两阶段平地→六障碍自动接力训练、严格逐足禁区/必踩/离场稳定判定、梅花桩居中与独木桥边距奖励；
+   - 修复 JEPA 采样 `.detach()` 时间错位 Bug，加入训练期 300 点地形高度重建头、全环境学生蒸馏、`SmallViT (2, 4)` patch、7 扫滑窗与 `20–60 ms` 步级延迟、摩擦随机化上限修复、`torch.compile` + BF16 加速；
+   - 保留 `JEPLO/LICENSE` 与 `JEPLO/training/lejepa/`（CC-BY-NC-4.0），同时提供倒装 14° 与原装正装 30° 两套 URDF/外参配置。
+2. **替换 `JEPLO/deployment/` 为 `cdutdog_sim2sim` + `lidar_depth_pub`**：
+   - 新增基于 MuJoCo + Viser 的单进程交互仿真、ROBOCON 2027 全场 14 m × 6 m 障碍赛地图与离散键盘自动飞手；
+   - 支持按模型 `params/env.yaml` 自动同步倒装 14° / 正装 30° 的物理支架碰撞体、3D 模型外观及雷达视场与量程。
+3. **随库提供 3 套已校验 ONNX 学生模型（`JEPLO/models/`）**：
+   - `inverted14_optb_v4_iter16500`、`inverted14_optb_v4_iter18000`、`upright30_orig30_iter22000`（合计约 42 MB，通过 `.gitignore` 白名单纳入 Git，克隆即可开箱运行 Sim2Sim）。
+4. **保持既有模块与分支完好**：
+   - `rc_dog2027/`（ROS 2 工作区）与 `dreamwaq/himloco` 分支未改动。
 
 ## 主仓库排除
 
-旧 `.git`、编辑器数据库、Isaac Sim/Isaac Lab完整副本、Conda/venv、编译目录、日志、W&B、数据集、模型权重、TensorRT引擎、视频、临时测试和预览产物、私人连接信息及重复原始资产。
+旧 `.git`、Isaac Sim/Isaac Lab 完整副本、Conda/venv、编译目录、`training/logs/`、`.pt` 训练断点、W&B 记录、录制视频（`.mp4`）、Go2/Unitree 冗余资产、未使用雷达扫描文件（`HAP`/`avia`/`horizon`/`mid40`/`mid70`/`tele.npy`）及服务器私有路径。
 
-USD和网格虽然包含转换生成的数据，但当前运行会读取它们，随源码保留。外部依赖通过版本和上游提交定位。
-
-## 模型附件
-
-附件文件名、用途和解压方式见[模型说明](MODELS.md)。保持原生sim2sim与ROS2各自消费的目录布局，配对ONNX摘要一致；续训checkpoint单独打包。每个包记录来源和框架版本。
-
-## 发布信息
+## 许可声明
 
 - 目标仓库：https://github.com/Zhr-ARM/rcdog_lab
-- 框架首版：`v0.1.0`。
-- 本项目自有代码及ROS2模块：作者确认采用GPL-3.0。
-- 第三方源码和资源：保留原声明及许可，见[第三方说明](../THIRD_PARTY_NOTICES.md)。
-
-LeJEPA原LICENSE含非商业条款，其打包元数据已按该文件更正。不能将整个仓库视为MIT或无条件商用。
+- 版本标签：`v0.2.0`
+- 自有代码及 `rc_dog2027` 模块采用 **GPL-3.0**；第三方组件保留各自原许可（特别是 `JEPLO/training/lejepa/LICENSE` 为 **CC-BY-NC-4.0**），详见 [第三方说明](../THIRD_PARTY_NOTICES.md)。

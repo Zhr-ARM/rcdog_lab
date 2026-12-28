@@ -1,8 +1,8 @@
 # RCDog Lab
 
-面向 Robocon2027 的四足机器人训练与部署框架。训练部分基于 Isaac Lab 和 JEPLO，提供四个独立 Python 任务；策略导出后，可在原生 MuJoCo 或 ROS 2 控制链中测试。
+面向 ROBOCON 2027 足式机器人障碍赛的四足机器人训练与跨仿真验证框架。`v0.2.0` 将 `JEPLO/` 整体升级为基于 **Livox MID-360** 的 `cdutdog_parkour` 训练与 **MuJoCo + Viser** 交互式验证体系，并在 `JEPLO/models/` 中随库附带 **倒装 14°（主力）** 与 **原装正装 30°（免改支架）** 两套已校验的学生 ONNX 模型，克隆仓库即可直接启动 Viser 验证。
 
-本仓库提供任务、地形、感知、训练、推理与部署链仿真代码。复杂地形策略仍在优化，示例模型与软件启动检查分别记录，见 [运行结果与能力边界](docs/RESULTS.md)。
+详细跨仿真评测与能力边界见 [运行结果与能力边界](docs/RESULTS.md)。
 
 > 本项目自有代码采用 **GPL-3.0**，第三方组件保留各自许可。随附 LeJEPA 的实际 LICENSE 为 **CC-BY-NC-4.0**，包含非商业条款，不能将整个仓库视为 MIT 或无条件商用。详见 [第三方说明](THIRD_PARTY_NOTICES.md)。
 
@@ -10,16 +10,19 @@
 
 ```mermaid
 flowchart LR
-    A[四阶段 Python 任务] --> B[Isaac Lab / CTS + JEPA]
+    A[纯平地预训 2000 轮] --> B[六障碍混合 + 平地保底 CTS + JEPA]
     B --> C[学生策略 + 感知 ONNX]
-    C --> D[原生 MuJoCo 策略测试]
-    C --> E[ROS 2 部署链仿真]
+    C --> D[MuJoCo + Viser 单项障碍与 ROBOCON 全场]
+    C --> E[实机 / ROS 2 MID-360 部署]
 ```
 
-- 四个任务各自配置速度、奖励、地形比例、难度课程和训练预算。
-- 阶段之间可选择任意已保存 checkpoint 接训，不要求使用上一阶段最后一个模型。
-- 换阶段初始化该阶段的地形课程；恢复同一次运行则继续阶段进度和课程前沿。
-- 原生 MuJoCo 用于快速测试策略；ROS 2 仿真用于检查站立交接、消息和关节控制链。
+- **两阶段接力训练**：先纯平地预训 2,000 轮（建立稳定对称步态与冻结平地参考 `FlatReference`），再通过 `flat_to_obstacles.py` 自动接力至六大比赛障碍混合训练（梅花桩、沟壑组合、独木桥、高墙、轮胎阵、砖木坑，另固定保留 20% 平地）。
+- **核心算法与工程改进（`v0.2.0`）**：
+  - 修复 JEPA 采样时间错位与全环境学生蒸馏；新增训练期专用 300 点地形高度重建头（部署端零额外开销）；
+  - `SmallViT` 细粒度 `patch_size=(2, 4)` + 7 扫滑窗聚合 + `20–60 ms` 真实步级延迟队列 + `±8 mm` 标定偏移扰动 + `0–20%` Perlin 丢点；
+  - 修复地形刚体摩擦上限截断（恢复 `[0.4, 1.2]` 全域随机化），新增梅花桩踩桩居中奖励与独木桥边距约束；
+  - `torch.compile` + BF16 Autocast + 环形缓冲加速（L40 单轮约 `4.5–5.5 s`）。
+- **双构型共存与全自动 Sim2Sim**：同时支持 **额鼻斜肩倒装 14°（主力推荐）** 与 **原装额头正装 30° 方案 A（免改支架）**，`cdutdog_sim2sim` 自动读取所选模型的 `params/env.yaml`，一键同步 MuJoCo 头部支架物理碰撞体、浏览器 3D 外观及雷达视场/量程。
 
 ## 目录
 
@@ -27,103 +30,68 @@ flowchart LR
 rcdog_lab/
 ├── JEPLO/
 │   ├── training/
-│   │   ├── rcdog_parkour/    # RCDog、四阶段任务和传感器
-│   │   ├── go2_parkour/      # RCDog复用的公共执行代码
-│   │   ├── rsl_rl/           # 本项目使用的CTS训练器
-│   │   ├── lejepa/           # JEPA统计损失依赖，保留原许可
-│   │   ├── resources/rcdog/  # 训练USD、URDF及网格
-│   │   └── scripts/          # train / play / sim2sim
-│   └── deployment/
-│       ├── rcdog_sim2sim/    # 原生MuJoCo与构建入口
-│       └── odin1_depth_pub/  # 点云到25×60距离图
-├── rc_dog2027/src/           # ROS 2部署链仿真
-└── docs/                    # 安装、模型、结果、来源和发布说明
+│   │   ├── cdutdog_parkour/         # CDUTDog 障碍赛任务、奖励、课程、严格终止与 MID-360 感知
+│   │   ├── go2_parkour/             # 复用的底层地形与扫描公共代码（仅保留 mid360.npy）
+│   │   ├── rsl_rl/                  # 修复版 CTS + JEPA 训练器与自动 ONNX 导出
+│   │   ├── lejepa/                  # JEPA 统计损失依赖，保留原 CC-BY-NC-4.0 许可
+│   │   ├── resources/cdut_dog/      # 双构型 URDF/XML（inverted14 & upright30）及全部网格
+│   │   └── scripts/                 # train.py / play.py / flat_to_obstacles.py
+│   ├── deployment/
+│   │   ├── cdutdog_sim2sim/         # MuJoCo + Viser 交互仿真 + ROBOCON 2027 全场 14m×6m 地图
+│   │   └── lidar_depth_pub/         # Livox MID-360 ROS 2 点云转 25×60 深度图节点
+│   └── models/                      # 随库附带的 3 套已校验 ONNX 学生模型（开箱即跑）
+│       ├── inverted14_optb_v4_iter16500/   # 倒装 14° 主力综合最优
+│       ├── inverted14_optb_v4_iter18000/   # 倒装 14° 手操/低速梅花桩最强
+│       └── upright30_orig30_iter22000/     # 原装正装 30° 方案 A 最佳档
+├── rc_dog2027/src/                  # ROS 2 部署链仿真（沿用 v0.1.0 ODIN1 接口，待同步至 MID-360）
+└── docs/                            # 安装、模型、结果、来源和发布说明
 ```
 
-完整 Isaac Sim、Isaac Lab、训练日志、权重和构建目录不随源码分发。RCDog 当前依赖的公共 Go2 Python 代码保留；本精简版不附带 Go2 机器人资源，也不宣称支持 Go2 任务。
+## 快速体验 Sim2Sim（无需 Isaac Sim / GPU）
 
-## 安装与第一次训练
-
-先按 [安装说明](docs/INSTALL.md) 准备训练或仿真环境。在仓库根目录记录路径：
+本仓库已随库附带 3 套校验通过的 ONNX 学生模型，克隆后即可直接启动 Viser 在浏览器体验 6 项单项障碍及 ROBOCON 2027 障碍赛全场地图：
 
 ```bash
-export RCDOG_ROOT="$PWD"
-cd "$RCDOG_ROOT/JEPLO/training"
-
-# 默认第一阶段，无需下载模型
-python scripts/rcdog/train.py --iterations 6000 --run_name stage1_flat
+cd JEPLO/deployment/cdutdog_sim2sim
+python -Bu main.py --port 18088
 ```
 
-默认无窗口、4096 个环境。可用 `--num_envs 32 --iterations 1` 做短时启动检查；这只检查软件运行，不代表训练收敛。
+打开浏览器访问 [http://127.0.0.1:18088](http://127.0.0.1:18088)：
+- 下拉栏可在 `inverted14_optb_v4_iter16500`、`inverted14_optb_v4_iter18000`、`upright30_orig30_iter22000` 间自由切换，物理支架与雷达外参自动匹配；
+- 键盘 `W/S/A/D` 平移、`Q/E` 转向（默认上限 `0.75 m/s`）；在 **ROBOCON 障碍赛全场** 可勾选「自动跑全场」观看演示，按任意方向键随时接管。
 
-## 四阶段训练
+详情见 [Sim2Sim 指南](JEPLO/deployment/cdutdog_sim2sim/README.md)。
 
-配置入口位于 `JEPLO/training/rcdog_parkour/rcdog_parkour/tasks/`。四个阶段独立继承公共配置，不逐阶段继承。
+## 训练与构型切换
 
-| 阶段 | 任务 ID | 配置文件 | 默认预算 | 历史参数依据 |
-|---|---|---|---:|---|
-| 平地 | `RCDog-Stage1-Flat` | `stage1_flat.py` | 6000 | v0.1.1 |
-| 基础地形 | `RCDog-Stage2-BasicTerrain` | `stage2_basic_terrain.py` | 6999 | v0.2 |
-| 沟壑、高墙、独木桥 | `RCDog-Stage3-Obstacles` | `stage3_obstacles.py` | 8000 | v0.3 |
-| 梅花桩、轮胎阵 | `RCDog-Stage4-Precision` | `stage4_precision.py` | 1000 | v0.11短训方案 |
-
-例如从第一阶段的 `model_3000.pt` 开始第二阶段，再训练5000次更新：
+先按 [安装说明](docs/INSTALL.md) 准备 Isaac Lab 训练环境。默认配置对应主力 **倒装 14°（`inverted14`）**：
 
 ```bash
-python scripts/rcdog/train.py \
-  --task RCDog-Stage2-BasicTerrain \
-  --resume --load_run '^stage1_flat$' --checkpoint '^model_3000[.]pt$' \
-  --iterations 5000 --run_name stage2_basic_terrain
+cd JEPLO/training
+
+# 阶段 1：纯平地预训 2,000 轮
+python -u scripts/train.py --task cdutdog --max_iterations 2000 --run_name my_flat
+
+# 阶段 2：从平地第 2000 轮接力六大障碍混合训练（默认 20,000 轮，可用 flat_to_obstacles.py 自动接力）
+python -u scripts/train.py --task cdutdog --obstacles \
+  --resume --load_run '^my_flat$' --checkpoint '^model_1999\.pt$' \
+  --max_iterations 20000 --student_env_ratio 0.25 --warmup_iters 0 1000 \
+  --run_name my_obstacles
 ```
 
-`stage_iterations` 与 `--iterations` 是阶段更新预算；显式 `--max_iterations` 保留全局目标语义。checkpoint 文件索引从0开始，`model_3000.pt` 已完成3001次更新。完整流程、恢复方式、地形比例及调参位置见 [训练指南](JEPLO/training/rcdog_parkour/rcdog_parkour/tasks/ReadMe.md)。
+如需切换为 **原装额头正装 30°（方案 A）** 重新训练：
+1. 将 `JEPLO/training/resources/cdut_dog/urdf/cdut_dog_mid360_upright30.urdf` 覆盖为 `cdut_dog_mid360.urdf`；
+2. 在 `JEPLO/training/cdutdog_parkour/tasks/env_cfg.py` 中将 `mid360 = Mid360Cfg()` 改为 `Mid360Upright30Cfg()`（均定义于 `cdutdog_parkour/sensor/mid360_cfg.py`）。
 
-## play、sim2sim 与 TensorBoard
+## ROS 2 部署链说明
 
-```bash
-# 查看第二阶段最新学生模型；新运行自动读取保存的阶段配置
-python scripts/rcdog/play.py \
-  --student --num_envs 10 --load_run '^stage2_basic_terrain$'
+`rc_dog2027/` 保持 `v0.1.0` 状态（当前传感器配置为 ODIN1，详见 [ROS 2 指南](rc_dog2027/ReadMe.md)）。接入 `v0.2.0` 的 MID-360 模型时，请以 [模型与外参说明](docs/MODELS.md) 中的外参、FOV 与 `25×60` 双帧协议对齐 `lidar_depth_pub` 与 `dog_motion`。
 
-# 指定单个地形、等级和模型
-python scripts/rcdog/play.py \
-  --task RCDog-Stage4-Precision --student \
-  --terrain stepping_stones --terrain-level 4 --num_envs 2 \
-  --load_run '^stage4_precision$' --checkpoint '^model_17500[.]pt$'
+## 文档索引
 
-# 原生MuJoCo：先下载并解压配对ONNX包
-python scripts/rcdog/sim2sim.py \
-  --model-dir "$RCDOG_ROOT/JEPLO/models/rcdog/v0.3_16500" \
-  --speed-preset obstacle
-
-python -m tensorboard.main --logdir logs/rsl_rl/rcdog_loco --port 6006
-```
-
-图形窗口需要可用的显示会话，按运行机器设置 `DISPLAY`。独立 MuJoCo 可以在没有 Isaac Sim 的环境中运行，详见 [原生仿真指南](JEPLO/deployment/rcdog_sim2sim/README.md)。
-
-## ROS 2 部署链仿真
-
-```bash
-cd "$RCDOG_ROOT/rc_dog2027"
-source /opt/ros/humble/setup.bash
-colcon build --symlink-install --packages-up-to bring_up
-source install/setup.bash
-
-# 默认只起立，无需ONNX
-ros2 launch bring_up sim.launch.py
-
-# 下载ROS2模型包后，起立并交接到感知策略
-ros2 launch bring_up sim.launch.py mode:=rl
-```
-
-模型包布局和解压后安装步骤见 [模型说明](docs/MODELS.md)，控制链和运行参数见 [ROS 2 指南](rc_dog2027/ReadMe.md)。当前示例固定为 `v0.3/model_16500.pt` 的配对学生模型。实机硬件接入需要另行完成校准和测试，当前发布检查使用仿真后端。
-
-## 模型、结果与来源
-
-- [模型下载与续训包](docs/MODELS.md)（[首版附件](https://github.com/Zhr-ARM/rcdog_lab/releases/tag/v0.1.0)）
-- [实际运行检查与地形能力](docs/RESULTS.md)
+- [随库模型与雷达外参](docs/MODELS.md)
+- [跨仿真评测结果与能力边界](docs/RESULTS.md)
+- [安装指南](docs/INSTALL.md)
 - [源码来源与发布改动](docs/SOURCES.md)
-- [上传范围和提交说明](docs/RELEASE.md)
-- [第三方说明](THIRD_PARTY_NOTICES.md)与[GPL-3.0许可证](LICENSE)
-
-框架版本 `v0.1.0` 与训练实验版本 `v0.11` 分别编号。模型文件、配置、完成更新数和框架版本共同确定一个可复现的运行。
+- [发布范围与提交说明](docs/RELEASE.md)
+- [第三方说明](THIRD_PARTY_NOTICES.md) 与 [GPL-3.0 许可证](LICENSE)

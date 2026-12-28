@@ -1,29 +1,17 @@
 # 源码来源与发布整理
 
-本发布副本汇总训练机的最新RCDog实现及ROS2开发工作区，不携带它们的旧Git数据库、编辑器数据库、运行日志或训练权重。
+本发布汇总了 `v0.2.0` 的 CDUTDog MID-360 训练与 Sim2Sim 成果，以及 `v0.1.0` 保留的 ROS 2 开发工作区，不携带旧 Git 数据库、训练日志、`.pt` 断点或服务器私有路径。
 
 | 组件 | 来源与基线 |
 |---|---|
-| JEPLO训练与RCDog原生sim2sim | JEPLO基线提交 `a6cca93cacfa5ba6dd38c11a7eba000276e2aa59`，加四阶段、奖励、接触、课程及入口的工作区改动 |
-| ROS2控制工作区 | 工作区基线 `6e12080abf4f84afb7864a1f606f904684d30b48`，加已运行的部署链与模型接口工作区改动 |
-| Isaac Lab外部运行时 | `3c6e67bb5c7ada942a6d1884ab69338f57596f77` |
-| JEPLO上游 | https://github.com/ASIG-X/JEPLO |
-| Isaac Lab上游 | https://github.com/isaac-sim/IsaacLab |
-| RSL-RL上游 | https://github.com/leggedrobotics/rsl_rl |
+| JEPLO 基座与 `lidar_depth_pub` | 上游 https://github.com/ASIG-X/JEPLO（提交 `460e227`），在此基础上集成 `cdutdog_parkour`、`rsl_rl` CTS/JEPA 修复与 `cdutdog_sim2sim` |
+| ROS 2 控制工作区 (`rc_dog2027`) | 沿用 `v0.1.0` 工作区实现（基线 `6e12080`） |
+| Isaac Lab 外部运行时 | https://github.com/isaac-sim/IsaacLab（`3c6e67bb`） |
+| RSL-RL 上游 | https://github.com/leggedrobotics/rsl_rl |
+| LeJEPA 统计损失 | 保留原仓库 `JEPLO/training/lejepa/`（CC-BY-NC-4.0 许可） |
 
-基线提交不代表发布源码只有该提交：四阶段任务等改动原本尚未提交，发布目录包含这些实际文件。必要依赖保留原作者和许可证。
+## 为公开运行所做的整理
 
-## 为公开运行所做的适配
-
-- 四阶段训练参数按历史运行恢复；第一阶段参考v0.1.1，第二阶段v0.2，第三阶段v0.3，第四阶段v0.11。
-- 公开训练默认从第一阶段开始，后续阶段使用公开的阶段运行名。
-- 训练器阶段预算与全局更新数分别保存，接训来源可以指定。
-- Go2资源改为按任务延迟加载，精简RCDog版无需附带其它机器人资源。
-- 导出记录和阶段快照中的随附资源路径可在目录搬迁后重新解析。
-- 原生sim2sim补齐既有构建入口，构建／依赖缓存可位于仓库外。
-- ROS2源码保留控制、动作与观测算法，调整默认站立入口及缺模型的下载提示。
-- 去掉私有连接信息、个人路径、历史测试／对比脚本和生成产物；未改写上游LICENSE。
-
-## 不包含的内容
-
-完整Isaac Lab/Isaac Sim副本、Go2机器人资源、多款非ODIN扫描数据、Unitree专用部署工程、下载数据集、旧实验权重与记录不在本精简版范围。RCDog依赖的公共Go2执行源码仍然保留。
+- **精简无关资产**：移除上游 Go2/B2/G1/H1 机器人模型、`unitree_mujoco`、`go2_deploy` 以及除 `mid360.npy` 外的其他雷达扫描文件，仅保留 `cdutdog_parkour` 与 `cdutdog_sim2sim` 实际依赖的 `go2_parkour` 公共模块。
+- **双构型共存**：显式保存 `cdut_dog_mid360_inverted14.urdf`（默认主力）与 `cdut_dog_mid360_upright30.urdf`（原装对称 30° 支架，已还原 651 KB 原始 `mid360_head_struct.STL`），并在 `mid360_cfg.py` 中提供 `Mid360Cfg` / `Mid360Upright30Cfg` 两套配置。
+- **开箱即跑 Sim2Sim**：将 3 套校验通过的 ONNX 学生模型与参考测试样本收敛到 `JEPLO/models/`，并清理了 `params/{agent,env}.yaml` 中的服务器私有路径；`cdutdog_sim2sim` 默认读取 `JEPLO/models/` 并自动匹配物理支架与雷达外参。

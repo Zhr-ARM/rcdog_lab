@@ -36,6 +36,10 @@ compile_commands.json
 *.tar.gz
 *.zip
 
+# Keep published student ONNX bundles and validation test cases under JEPLO/models/.
+!JEPLO/models/**/*.onnx
+!JEPLO/models/**/*.npz
+
 # Local editor state, caches and secrets.
 .vscode/
 .idea/

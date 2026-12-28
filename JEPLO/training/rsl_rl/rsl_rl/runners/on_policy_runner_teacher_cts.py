@@ -19,10 +19,6 @@ from __future__ import annotations
 import json
 import os
 import shutil
-import re
-import subprocess
-import sys
-from pathlib import Path
 import statistics
 import time
 from collections import deque
@@ -147,11 +143,6 @@ class OnPolicyRunnerTeacherCTS(OnPolicyRunnerTeacher):
         self.tot_timesteps = 0
         self.tot_time = 0
         self.current_learning_iteration = 0
-        self.task_name = self.cfg.get("task_name", "RCDog-Locomotion")
-        self.stage_start_iteration = 0
-        self.stage_iterations = None
-        self.source_checkpoint = None
-        self._loaded_stage_state = {}
         self.git_status_repos = [rsl_rl.__file__]
 
         if self.wandb_project is not None:
@@ -159,19 +150,17 @@ class OnPolicyRunnerTeacherCTS(OnPolicyRunnerTeacher):
 
     def _build_jepa_estimator(self):
         print("Building JEPA sensor estimator with the following configuration:")
-        jepa = self.cfg.get("jepa", {})
-        self._estimator_update_interval = int(jepa.get("update_interval", 5))
-        if self._estimator_update_interval != self.env.cfg.depth_update_freq:
-            raise ValueError("JEPA update_interval must equal the environment's depth_update_freq")
+        self._estimator_update_interval = 5
+        env_cfg = self.env.unwrapped.cfg
+        self._height_scan_range = getattr(env_cfg, "obs_height_scan_range", None)
+        self._height_scan_dim = int(getattr(env_cfg, "obs_height_scan_dim", 0)) if self._height_scan_range is not None else 0
         self._estimator = JepaEstimatorSensorSS(
             temporal_steps=self._num_obs_hist,
             num_one_step_obs=self._student_proprio_dim,
             prop_hist_dim=self._student_proprio_hist_dim,
             num_depth_channels=2,
             action_hist_dim=self.env.num_actions * self._estimator_update_interval,
-            learning_rate=float(jepa.get("learning_rate", 5e-4)),
-            max_grad_norm=float(jepa.get("max_grad_norm", 10.0)),
-            sigreg_coefficient=float(jepa.get("sigreg_coefficient", 0.1)),
+            height_scan_dim=self._height_scan_dim,
         ).to(self.device)
         self._sensor_latent_dim = self._estimator.get_feature_dim()
         print(f"JEPA sensor estimator latent dim: {self._sensor_latent_dim}")
@@ -185,14 +174,15 @@ class OnPolicyRunnerTeacherCTS(OnPolicyRunnerTeacher):
             depth_stack_shape=self._estimator.get_depth_shape(),
             action_hist_shape=(self.env.num_actions * self._estimator_update_interval,),
             gru_hidden_dim=self._estimator.get_hidden_dim(),
+            height_scan_dim=self._height_scan_dim,
             device=self.device,
         )
         self.estimator_transition = RolloutStorageJepaSS.Transition()
-        jepa = self.cfg.get("jepa", {})
-        self._num_mini_batches_jepa = int(jepa.get("num_mini_batches", 2))
-        self._num_learning_epochs_jepa = int(jepa.get("num_learning_epochs", 5))
-        if min(self._num_mini_batches_jepa, self._num_learning_epochs_jepa) < 1:
-            raise ValueError("JEPA batch and epoch counts must be positive")
+        # Full-epoch coverage across all parallel envs under BF16 + torch.compile:
+        # 4096 envs -> 8 mini-batches of 512 (half the kernel launches vs 16x256, ~28-30 GB total VRAM).
+        self._num_mini_batches_jepa = max(1, (self.env.num_envs + 511) // 512)
+        self._jepa_grad_accum_steps = 1
+        self._num_learning_epochs_jepa = 1
 
     def _log_cts_environment_division(self):
         total_envs = self.env.num_envs
@@ -208,8 +198,6 @@ class OnPolicyRunnerTeacherCTS(OnPolicyRunnerTeacher):
         print(f"  student envs: {student_num_envs} ({student_num_envs / total_envs:.1%})")
 
         env = getattr(self.env, "unwrapped", self.env)
-        env._cts_student_mask = torch.zeros(total_envs, dtype=torch.bool, device=env.device)
-        env._cts_student_mask[self.alg.student_env_idxs] = True
         if not hasattr(env, "_env_terrain_names"):
             print("  subterrain split: unavailable")
             print("=" * 50)
@@ -235,56 +223,6 @@ class OnPolicyRunnerTeacherCTS(OnPolicyRunnerTeacher):
             print(f"    {terrain_name}: {teacher_count} ({teacher_ratio:.1%}) | {student_count} ({student_ratio:.1%})")
         print("=" * 50)
 
-    def get_stage_state(self):
-        """Save the stage budget separately from the global optimizer clock."""
-        return {
-            "task_name": self.task_name,
-            "stage_id": getattr(self.env.cfg, "stage_id", ""),
-            "stage_start_iteration": self.stage_start_iteration,
-            "stage_iterations": self.stage_iterations,
-            "completed_stage_iterations": self.current_learning_iteration - self.stage_start_iteration,
-            "source_checkpoint": self.source_checkpoint,
-        }
-
-    def set_stage_context(self, task_name, stage_iterations, source_checkpoint=None,
-                          target_iteration=None, override_iterations=False):
-        """A new run starts a stage; resuming that same run keeps its progress."""
-        saved = self._loaded_stage_state
-        source = Path(source_checkpoint).resolve() if source_checkpoint else None
-        same_run = bool(source and self.log_dir
-                        and source.parent == Path(self.log_dir).resolve()
-                        and saved.get("task_name") == task_name)
-        self.task_name = task_name
-        self.stage_start_iteration = (int(saved["stage_start_iteration"])
-                                      if same_run else self.current_learning_iteration)
-        budget = (saved["stage_iterations"] if same_run and not override_iterations
-                  else stage_iterations)
-        if budget is None:
-            budget = max(self.cfg["max_iterations"] - self.stage_start_iteration, 0)
-        self.stage_iterations = int(budget)
-        if target_iteration is not None:
-            self.stage_iterations = max(int(target_iteration) - self.stage_start_iteration, 0)
-        target = self.stage_start_iteration + self.stage_iterations
-        self.source_checkpoint = (saved.get("source_checkpoint") if same_run
-                                  else os.path.relpath(source, self.log_dir) if source and self.log_dir
-                                  else source.name if source else None)
-        self.cfg.update(task_name=task_name, stage_iterations=self.stage_iterations,
-                        max_iterations=target)
-        env = getattr(self.env, "unwrapped", self.env)
-        env.stage_start_step = self.stage_start_iteration * self.num_steps_per_env
-        if source and not same_run and hasattr(env, "load_curriculum_state"):
-            # Environment indices may refer to different terrains in this run.
-            # Keep global time and all model/optimizer state, restart terrain mastery.
-            env.load_curriculum_state({
-                "common_step_counter": int(env.common_step_counter),
-                "terrain_levels": torch.zeros_like(env._terrain.terrain_levels),
-            })
-        completed = self.current_learning_iteration - self.stage_start_iteration
-        print(f"[STAGE] {task_name}: {completed}/{self.stage_iterations} updates; "
-              f"global {self.current_learning_iteration} -> {target}; "
-              f"source={self.source_checkpoint or 'fresh'}", flush=True)
-        return max(target - self.current_learning_iteration, 0)
-
     def learn(self, num_learning_iterations: int):  # noqa: C901
         if self.wandb_project is None:
             raise ValueError("wandb_project must be specified for logging.")
@@ -298,11 +236,6 @@ class OnPolicyRunnerTeacherCTS(OnPolicyRunnerTeacher):
             wandb.config.update({"env_cfg": self.env.cfg.to_dict()})
         except Exception:
             wandb.config.update({"env_cfg": asdict(self.env.cfg)})
-
-        if self.log_dir is not None and not self.disable_logs and self.writer is None:
-            from torch.utils.tensorboard import SummaryWriter
-
-            self.writer = SummaryWriter(log_dir=self.log_dir, flush_secs=10)
 
         obs, extras = self.env.get_observations()
         depth_stack = extras["observations"]["depth"].to(self.device)
@@ -321,6 +254,8 @@ class OnPolicyRunnerTeacherCTS(OnPolicyRunnerTeacher):
         sensor_latent = torch.zeros(self.env.num_envs, self._sensor_latent_dim, device=self.device)
         est_proprio_hist = self.alg.policy.extract_student_proprio_hist(obs).clone()
         est_depth_stack = depth_stack.clone()
+        h0, h1 = self._height_scan_range if self._height_scan_range is not None else (0, 0)
+        est_height_scan = obs[..., h0:h1].clone() if self._height_scan_dim > 0 else None
         est_action_hist = torch.zeros(
             self.env.num_envs, self._estimator_update_interval, self.env.num_actions, device=self.device
         )
@@ -336,12 +271,11 @@ class OnPolicyRunnerTeacherCTS(OnPolicyRunnerTeacher):
 
         start_iter = self.current_learning_iteration
         tot_iter = start_iter + num_learning_iterations
-        last_saved_iteration = None
+        reference = self.alg.reference
         for it in range(start_iter, tot_iter):
             self.alg.set_iteration(it)
-            student_mask = self.env.unwrapped._cts_student_mask
-            student_mask.zero_()
-            student_mask[self.alg.student_env_idxs] = True
+            if reference is not None:
+                reference.schedule(self.alg, it)
             is_schedule_boundary = it == start_iter or it in (
                 self.alg.warmup_end_iteration,
                 self.alg.full_cts_iteration,
@@ -369,6 +303,7 @@ class OnPolicyRunnerTeacherCTS(OnPolicyRunnerTeacher):
                             prop_hist=est_proprio_hist,
                             depth_stack=est_depth_stack,
                             hidden_states=estimator_hidden,
+                            height_scan=est_height_scan,
                         )
 
                         estimator_feature, estimator_hidden = self._estimator(
@@ -379,6 +314,8 @@ class OnPolicyRunnerTeacherCTS(OnPolicyRunnerTeacher):
                         sensor_latent = estimator_feature
                         estimator_has_pending_transition = True
 
+                    if reference is not None:
+                        reference.record(self.alg, self.env.unwrapped, obs, depth_stack, sensor_latent, estimator_collect)
                     actions = self.alg.act(obs, sensor_latent)
                     obs, rewards, dones, infos = self.env.step(actions.to(self.env.device))
                     depth_stack = infos["observations"]["depth"].to(self.device)
@@ -389,12 +326,33 @@ class OnPolicyRunnerTeacherCTS(OnPolicyRunnerTeacher):
                     est_action_hist = torch.cat([est_action_hist[:, 1:], actions.unsqueeze(1)], dim=1)
                     estimator_interval_dones |= done_mask
 
+                    if reference is not None:
+                        reference.reset(done_mask)
                     estimator_hidden[done_mask] = 0
                     sensor_latent[done_mask] = 0
                     est_action_hist[done_mask] = 0
 
                     est_depth_stack[:] = depth_stack
                     est_proprio_hist[:] = self.alg.policy.extract_student_proprio_hist(obs)
+                    if est_height_scan is not None:
+                        est_height_scan[:] = obs[..., h0:h1]
+
+                    # Align episode-start sensor_latent with deployment (ticks=0 always runs estimator)
+                    # when reset occurs off the 5-step collect grid; use eval() so BatchNorm1d works for B=1.
+                    if done_mask.any() and (
+                        self.env.unwrapped.common_step_counter % self._estimator_update_interval != 0
+                    ):
+                        was_training = self._estimator.training
+                        self._estimator.eval()
+                        init_feat, init_hidden = self._estimator(
+                            prop_hist=est_proprio_hist[done_mask],
+                            depth_stack=est_depth_stack[done_mask],
+                            hidden=estimator_hidden[done_mask],
+                        )
+                        if was_training:
+                            self._estimator.train()
+                        sensor_latent[done_mask] = init_feat
+                        estimator_hidden[done_mask] = init_hidden
 
                     self.alg.process_env_step(rewards, dones, infos)
 
@@ -443,11 +401,8 @@ class OnPolicyRunnerTeacherCTS(OnPolicyRunnerTeacher):
             if self.log_dir is not None and not self.disable_logs:
                 self.log(locals(), wandb_run=run)
 
-            first_evaluation = it == start_iter and bool(self.cfg.get("stone_eval_interval", 0))
-            if it % self.save_interval == 0 or first_evaluation:
-                self._save_checkpoint_and_export(
-                    f"model_{it}.pt", obs, depth_stack, evaluate=first_evaluation)
-                last_saved_iteration = it
+            if it % self.save_interval == 0:
+                self._save_checkpoint_and_export(f"model_{it}.pt", obs, depth_stack)
 
             ep_infos.clear()
             if it == start_iter and not self.disable_logs:
@@ -461,21 +416,11 @@ class OnPolicyRunnerTeacherCTS(OnPolicyRunnerTeacher):
 
         if self.current_learning_iteration > 0:
             last_completed_iteration = self.current_learning_iteration - 1
-            if last_saved_iteration != last_completed_iteration:
-                self._save_checkpoint_and_export(f"model_{last_completed_iteration}.pt", obs, depth_stack)
+            self._save_checkpoint_and_export(f"model_{last_completed_iteration}.pt", obs, depth_stack)
 
         run.finish()
-        if self.writer is not None:
-            self.writer.close()
-            self.writer = None
 
     def log(self, locs: dict, width: int = 80, pad: int = 35, wandb_run=None):
-        def log_scalars(metrics, step):
-            wandb_run.log(metrics, step=step)
-            if self.writer is not None:
-                for key, value in metrics.items():
-                    self.writer.add_scalar(key, value, global_step=step)
-
         collection_size = self.num_steps_per_env * self.env.num_envs * self.gpu_world_size
         self.tot_timesteps += collection_size
         self.tot_time += locs["collection_time"] + locs["learn_time"]
@@ -495,40 +440,35 @@ class OnPolicyRunnerTeacherCTS(OnPolicyRunnerTeacher):
                     infotensor = torch.cat((infotensor, ep_info[key].to(self.device)))
                 value = torch.mean(infotensor)
                 if "/" in key:
-                    log_scalars({key: value}, step=locs["it"])
+                    wandb_run.log({key: value}, step=locs["it"])
                     ep_string += f"""{f"{key}:":>{pad}} {value:.4f}\n"""
                 else:
-                    log_scalars({"Episode/" + key: value}, step=locs["it"])
+                    wandb_run.log({"Episode/" + key: value}, step=locs["it"])
                     ep_string += f"""{f"Mean episode {key}:":>{pad}} {value:.4f}\n"""
 
         mean_std = self.alg.policy.action_std.mean()
         fps = int(collection_size / iteration_time)
 
         for key, value in locs["loss_dict"].items():
-            log_scalars({f"Loss/{key}": value}, step=locs["it"])
-        log_scalars({"Loss/learning_rate": self.alg.learning_rate}, step=locs["it"])
-        log_scalars({"Policy/mean_noise_std": mean_std.item()}, step=locs["it"])
-        log_scalars({"Perf/total_fps": fps}, step=locs["it"])
-        log_scalars({"Perf/collection time": locs["collection_time"]}, step=locs["it"])
-        log_scalars({"Perf/learning_time": locs["learn_time"]}, step=locs["it"])
-        if self.stage_iterations is not None:
-            completed = self.current_learning_iteration - self.stage_start_iteration
-            log_scalars({"Stage/completed_iterations": completed,
-                         "Stage/progress": completed / max(self.stage_iterations, 1)},
-                        step=locs["it"])
+            wandb_run.log({f"Loss/{key}": value}, step=locs["it"])
+        wandb_run.log({"Loss/learning_rate": self.alg.learning_rate}, step=locs["it"])
+        wandb_run.log({"Policy/mean_noise_std": mean_std.item()}, step=locs["it"])
+        wandb_run.log({"Perf/total_fps": fps}, step=locs["it"])
+        wandb_run.log({"Perf/collection time": locs["collection_time"]}, step=locs["it"])
+        wandb_run.log({"Perf/learning_time": locs["learn_time"]}, step=locs["it"])
 
         teacher_rewbuffer = locs["teacher_rewbuffer"]
         teacher_lenbuffer = locs["teacher_lenbuffer"]
         student_rewbuffer = locs["student_rewbuffer"]
         student_lenbuffer = locs["student_lenbuffer"]
         if teacher_rewbuffer:
-            log_scalars({"Train/mean_teacher_reward": statistics.mean(teacher_rewbuffer)}, step=locs["it"])
-            log_scalars(
+            wandb_run.log({"Train/mean_teacher_reward": statistics.mean(teacher_rewbuffer)}, step=locs["it"])
+            wandb_run.log(
                 {"Train/mean_teacher_episode_length": statistics.mean(teacher_lenbuffer)}, step=locs["it"]
             )
         if student_rewbuffer:
-            log_scalars({"Train/mean_student_reward": statistics.mean(student_rewbuffer)}, step=locs["it"])
-            log_scalars(
+            wandb_run.log({"Train/mean_student_reward": statistics.mean(student_rewbuffer)}, step=locs["it"])
+            wandb_run.log(
                 {"Train/mean_student_episode_length": statistics.mean(student_lenbuffer)}, step=locs["it"]
             )
 
@@ -572,10 +512,11 @@ class OnPolicyRunnerTeacherCTS(OnPolicyRunnerTeacher):
         )
         print(log_string)
 
-    def record_estimator_data(self, prop_hist, depth_stack, hidden_states):
-        self.estimator_transition.proprio_hist = prop_hist.detach()
-        self.estimator_transition.depth_stack = depth_stack.detach()
-        self.estimator_transition.hidden_states = hidden_states.detach()
+    def record_estimator_data(self, prop_hist, depth_stack, hidden_states, height_scan=None):
+        self.estimator_transition.proprio_hist = prop_hist.detach().clone()
+        self.estimator_transition.depth_stack = depth_stack.detach().clone()
+        self.estimator_transition.hidden_states = hidden_states.detach().clone()
+        self.estimator_transition.height_scan = height_scan.detach().clone() if height_scan is not None else None
 
     def process_estimator_step(self, dones, action_hist):
         self.estimator_transition.action_hist = action_hist.detach()
@@ -588,17 +529,30 @@ class OnPolicyRunnerTeacherCTS(OnPolicyRunnerTeacher):
             return {}
 
         metrics = {}
-        for batch in self.estimator_storage.mini_batch_generator(
-            self._num_mini_batches_jepa, self._num_learning_epochs_jepa
+        accum = self._jepa_grad_accum_steps
+        total_batches = self._num_mini_batches_jepa * self._num_learning_epochs_jepa
+        for i, batch in enumerate(
+            self.estimator_storage.mini_batch_generator(
+                self._num_mini_batches_jepa, self._num_learning_epochs_jepa
+            )
         ):
-            loss_dict = self._estimator.update(batch)
+            group_start = (i // accum) * accum
+            group_len = min(accum, total_batches - group_start)
+            zero_grad = (i % accum) == 0
+            step_optimizer = ((i + 1) % accum == 0) or (i + 1 == total_batches)
+            loss_dict = self._estimator.update(
+                batch,
+                zero_grad=zero_grad,
+                step_optimizer=step_optimizer,
+                loss_scale=1.0 / group_len,
+            )
             for k, v in loss_dict.items():
                 metrics.setdefault(k, []).append(v)
 
         self.estimator_storage.clear()
         return {f"jepa_{k}": sum(v) / len(v) for k, v in metrics.items()}
 
-    def _save_checkpoint_and_export(self, filename: str, obs, depth_stack, evaluate=False):
+    def _save_checkpoint_and_export(self, filename: str, obs, depth_stack):
         """Save a checkpoint and matching ONNX models and samples on the logging process."""
         export_error = None
         if self.log_dir is not None and not self.disable_logs:
@@ -626,95 +580,6 @@ class OnPolicyRunnerTeacherCTS(OnPolicyRunnerTeacher):
         if export_error is not None:
             raise export_error
 
-        interval = int(self.cfg.get("stone_eval_interval", 0))
-        iteration = self.current_learning_iteration - 1
-        if (interval and self.log_dir is not None and not self.disable_logs and not self.is_distributed
-                and (evaluate or iteration % interval == 0
-                     or self.current_learning_iteration >= self.cfg.get("max_iterations", 0))):
-            for branch in self.cfg.get("stone_eval_branches", ("student",)):
-                try:
-                    self._evaluate_stone_checkpoint(Path(self.log_dir) / filename, branch=branch)
-                except (subprocess.SubprocessError, OSError, ValueError, KeyError, TypeError) as exc:
-                    print(f"[EVAL] {branch} result processing failed for {filename}: {exc}; rollouts resume.", flush=True)
-                    if self.writer is not None:
-                        prefix = "Evaluation/stones" if branch == "student" else f"Evaluation/stones/{branch}"
-                        self.writer.add_scalar(prefix + "/failed", 1, self.current_learning_iteration - 1)
-                        self.writer.flush()
-
-    def _evaluate_stone_checkpoint(self, checkpoint, branch="student"):
-        """Evaluate one saved policy branch in a separate headless process."""
-        checkpoint = Path(checkpoint).resolve()
-        folder = Path(self.log_dir).resolve() / "evaluation"
-        folder.mkdir(exist_ok=True)
-        output = folder / f"{checkpoint.stem}_{branch}.json"
-        log = folder / f"{checkpoint.stem}_{branch}.log"
-        metrics_root = "Evaluation/stones" if branch == "student" else f"Evaluation/stones/{branch}"
-        training = Path(__file__).resolve().parents[3]
-        command = [
-            sys.executable, "-u", "-B", str(training / "scripts/rcdog/play.py"),
-            "--task", self.task_name,
-            "--experiment_name", checkpoint.parent.parent.name,
-            "--evaluate-stones", "--eval-branch", branch,
-            "--load_run", "^" + re.escape(checkpoint.parent.name) + "$",
-            "--checkpoint", "^" + re.escape(checkpoint.name) + "$",
-            "--eval-episodes", str(self.cfg.get("stone_eval_episodes", 32)),
-            "--eval-speed", str(self.cfg.get("stone_eval_speed", 0.35)),
-            "--eval-control", self.cfg.get("stone_eval_control", "body_forward"),
-            "--eval-output", str(output),
-        ]
-        child_env = os.environ.copy()
-        child_env["WANDB_MODE"] = "disabled"
-        child_env["OMP_NUM_THREADS"] = "2"
-        print(f"[EVAL] Starting fixed L0-L4 {branch} evaluation: {checkpoint.name}; log={log}", flush=True)
-        started = time.time()
-        try:
-            with log.open("w") as stream:
-                subprocess.run(command, cwd=training, env=child_env,
-                               stdout=stream, stderr=subprocess.STDOUT, check=True, timeout=900)
-            result = json.loads(output.read_text())
-        except (subprocess.SubprocessError, OSError, ValueError) as exc:
-            print(f"[EVAL] {branch} evaluation failed for {checkpoint.name}: {exc}; see {log}", flush=True)
-            if self.writer is not None:
-                self.writer.add_scalar(metrics_root + "/failed", 1, self.current_learning_iteration - 1)
-                self.writer.flush()
-            return
-        step = self.current_learning_iteration - 1
-        for row in result["summary"]:
-            prefix = f"{metrics_root}/L{row['level']}"
-            print(f"[EVAL] {branch} L{row['level']}: success={row['successes']}/{row['n']}, "
-                  f"zero_ground={row['zero_ground_successes']}/{row['n']}", flush=True)
-            if self.writer is not None:
-                self.writer.add_scalar(prefix + "/success_rate", row["success_rate"], step)
-                self.writer.add_scalar(prefix + "/zero_ground_success_rate",
-                                       row["zero_ground_success_rate"], step)
-                self.writer.add_scalar(prefix + "/obstacle_clear_rate", row["obstacle_clear_rate"], step)
-                self.writer.add_scalar(prefix + "/clean_obstacle_clear_rate", row["clean_obstacle_clear_rate"], step)
-        if self.writer is not None:
-            self.writer.add_scalar(metrics_root + "/min_score", result["min_score"], step)
-            self.writer.add_scalar(metrics_root + "/score", result["score"], step)
-            self.writer.add_scalar(metrics_root + "/failed", 0, step)
-            self.writer.flush()
-        if branch == "student":
-            best_file = Path(self.log_dir) / "best_stones.json"
-            if best_file.exists():
-                best = json.loads(best_file.read_text())
-            else:
-                best = {"min_score": -1.0, "score": -1.0}
-            best_minimum = best.get("min_score", min(
-                (row["zero_ground_success_rate"] for row in best.get("summary", [])), default=-1.0))
-            if (result["min_score"], result["score"]) > (best_minimum, best["score"]):
-                best = {"checkpoint": checkpoint.name, "min_score": result["min_score"],
-                        "score": result["score"], "success_score": result["success_score"],
-                        "eval_control": result["eval_control"], "warmup_s": result["warmup_s"],
-                        "finish_rule": result["finish_rule"], "ground_contact_rule": result["ground_contact_rule"],
-                        "evaluation": str(output.relative_to(best_file.parent)), "summary": result["summary"]}
-                temporary = best_file.with_suffix(".json.tmp")
-                temporary.write_text(json.dumps(best, indent=2) + "\n")
-                temporary.replace(best_file)
-                print(f"[EVAL] New best stone model: {checkpoint.name}, "
-                      f"min_score={result['min_score']:.4f}, mean_score={result['score']:.4f}", flush=True)
-        print(f"[EVAL] Finished {branch} in {time.time() - started:.1f}s; rollouts resume.", flush=True)
-
     @staticmethod
     def _clear_previous_onnx_export(model_dir: str):
         for filename in ("policy.onnx", "sensor_estimator.onnx"):
@@ -738,7 +603,15 @@ class OnPolicyRunnerTeacherCTS(OnPolicyRunnerTeacher):
             onnx_test_case_samples=sample_count,
             onnx_test_case_sample_probability=1.0,
         )
-        inference_policy(obs, {"observations": {"depth": depth_stack}})
+        prev_matmul_tf32 = torch.backends.cuda.matmul.allow_tf32
+        prev_cudnn_tf32 = torch.backends.cudnn.allow_tf32
+        torch.backends.cuda.matmul.allow_tf32 = False
+        torch.backends.cudnn.allow_tf32 = False
+        try:
+            inference_policy(obs, {"observations": {"depth": depth_stack}})
+        finally:
+            torch.backends.cuda.matmul.allow_tf32 = prev_matmul_tf32
+            torch.backends.cudnn.allow_tf32 = prev_cudnn_tf32
         if not inference_policy.onnx_test_cases_complete:
             raise RuntimeError("Failed to export the requested ONNX test cases.")
 
@@ -761,7 +634,6 @@ class OnPolicyRunnerTeacherCTS(OnPolicyRunnerTeacher):
             "completed_iterations": self.current_learning_iteration,
             "curriculum_state": curriculum_state,
             "tot_timesteps": self.tot_timesteps,
-            "stage_state": self.get_stage_state(),
             "infos": infos,
         }
         if self.empirical_normalization:
@@ -772,7 +644,6 @@ class OnPolicyRunnerTeacherCTS(OnPolicyRunnerTeacher):
 
     def load(self, path: str, load_optimizer: bool = True):
         loaded_dict = torch.load(path, weights_only=False)
-        self._loaded_stage_state = loaded_dict.get("stage_state", {})
         state_dict = loaded_dict["model_state_dict"]
         is_cts_checkpoint = "student_encoder_optimizer_state_dict" in loaded_dict or any(
             key.startswith("student_encoder.") for key in state_dict
@@ -804,8 +675,11 @@ class OnPolicyRunnerTeacherCTS(OnPolicyRunnerTeacher):
             self.alg.learning_rate = self.alg.optimizer.param_groups[0]["lr"]
 
         if "estimator_state_dict" in loaded_dict:
-            self._estimator.load_state_dict(loaded_dict["estimator_state_dict"])
-            if load_optimizer and is_cts_checkpoint and "estimator_optimizer_state_dict" in loaded_dict:
+            missing, unexpected = self._estimator.load_state_dict(loaded_dict["estimator_state_dict"], strict=False)
+            bad_missing = [k for k in missing if not k.startswith("height_decoder.")]
+            if bad_missing or unexpected:
+                raise RuntimeError(f"Estimator checkpoint mismatch. Missing: {bad_missing}. Unexpected: {unexpected}.")
+            if not missing and load_optimizer and is_cts_checkpoint and "estimator_optimizer_state_dict" in loaded_dict:
                 self._estimator.optimizer.load_state_dict(loaded_dict["estimator_optimizer_state_dict"])
 
         if "completed_iterations" in loaded_dict:
@@ -836,13 +710,6 @@ class OnPolicyRunnerTeacherCTS(OnPolicyRunnerTeacher):
                 }
 
             env = getattr(self.env, "unwrapped", self.env)
-            saved_stage = self._loaded_stage_state
-            same_stage_run = (self.log_dir is not None
-                              and Path(path).resolve().parent == Path(self.log_dir).resolve()
-                              and saved_stage.get("task_name") == self.task_name)
-            stage_start = (int(saved_stage["stage_start_iteration"])
-                           if same_stage_run else self.current_learning_iteration)
-            env.stage_start_step = stage_start * self.num_steps_per_env
             if hasattr(env, "load_curriculum_state"):
                 env.load_curriculum_state(curriculum_state)
             else:

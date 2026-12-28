@@ -11,6 +11,7 @@
 
 import copy
 import math
+import weakref
 
 import torch
 import torch.distributions as torchd
@@ -75,8 +76,8 @@ class _ViTBlock(nn.Module):
         h = self.norm1(x)
         qkv = self.qkv(h).reshape(B, N, 3, self.num_heads, self.head_dim)
         q, k, v = qkv.unbind(dim=2)  # each (B, N, H, Dh)
-        q = self.q_norm(q)
-        k = self.k_norm(k)
+        q = self.q_norm(q).to(v.dtype)
+        k = self.k_norm(k).to(v.dtype)
         # (B, H, N, Dh)
         q = q.transpose(1, 2)
         k = k.transpose(1, 2)
@@ -156,16 +157,19 @@ class SmallViT(nn.Module):
         return self.head(x)
 
 
+_COMPILED_DEPTH_CACHE: weakref.WeakKeyDictionary = weakref.WeakKeyDictionary()
+
+
 class JepaEstimatorSensorSS(nn.Module):
     """SS as in Self-Supervised."""
 
-    depth_latent_dim = 64
+    depth_latent_dim = 128
     prop_hist_latent_dim = 32
     action_hist_latent_dim = 32
     latent_pred_hidden_dim = 512
 
     raw_depth_shape = (25, 60)
-    depth_shape = (32, 64)
+    depth_shape = (26, 60)
 
     def __init__(
         self,
@@ -174,10 +178,10 @@ class JepaEstimatorSensorSS(nn.Module):
         prop_hist_dim,
         num_depth_channels,
         action_hist_dim,
+        height_scan_dim: int = 0,
+        height_recon_coef: float = 20.0,
         activation="elu",
         max_grad_norm=10.0,
-        learning_rate=5e-4,
-        sigreg_coefficient=0.1,
         **kwargs,
     ):
         if kwargs:
@@ -194,12 +198,11 @@ class JepaEstimatorSensorSS(nn.Module):
         self.num_depth_channels = num_depth_channels
         self.action_hist_dim = action_hist_dim
         self.max_grad_norm = max_grad_norm
-        self.sigreg_coefficient = sigreg_coefficient
 
         self.depth_encoder = SmallViT(
             in_channels=self.num_depth_channels,
             img_size=self.depth_shape,
-            patch_size=(4, 8),
+            patch_size=(2, 4),
             embed_dim=128,
             depth=6,
             num_heads=4,
@@ -245,12 +248,24 @@ class JepaEstimatorSensorSS(nn.Module):
             nn.Linear(256, self.prop_hist_latent_dim),
         )
 
+        # Training-only auxiliary heightmap decoder on pred_hidden (discarded at ONNX export).
+        self.height_scan_dim = int(height_scan_dim)
+        self.height_recon_coef = float(height_recon_coef)
+        if self.height_scan_dim > 0:
+            self.height_decoder = nn.Sequential(
+                nn.Linear(self.latent_pred_hidden_dim, 256),
+                nn.ELU(),
+                nn.Linear(256, self.height_scan_dim),
+            )
+        else:
+            self.height_decoder = None
+
         # SIGReg loss
         univariate_test = lejepa.univariate.EppsPulley()
         self.sigreg_loss = lejepa.multivariate.SlicingUnivariateTest(univariate_test=univariate_test, num_slices=512)
 
         # Optimizer
-        self.learning_rate = learning_rate
+        self.learning_rate = 5e-4
         self.optimizer = optim.Adam(self.parameters(), lr=self.learning_rate)
 
         print("__init__ of JepaEstimatorSensorSS:")
@@ -275,6 +290,25 @@ class JepaEstimatorSensorSS(nn.Module):
     def get_depth_shape(self):
         return (self.num_depth_channels,) + self.raw_depth_shape
 
+    def _encode_depth(self, depth_padded: torch.Tensor) -> torch.Tensor:
+        """Run SmallViT with BF16 autocast + torch.compile on large CUDA training batches.
+
+        Compiled callables live in a module-level WeakKeyDictionary so self.depth_encoder's
+        state_dict keys, deepcopy (FlatReference), and pure-FP32 ONNX export stay untouched.
+        """
+        if not depth_padded.is_cuda:
+            return self.depth_encoder(depth_padded)
+        enc = self.depth_encoder
+        if depth_padded.shape[0] >= 512 and self.training:
+            fn = _COMPILED_DEPTH_CACHE.get(enc)
+            if fn is None:
+                fn = torch.compile(enc)
+                _COMPILED_DEPTH_CACHE[enc] = fn
+        else:
+            fn = enc
+        with torch.amp.autocast("cuda", dtype=torch.bfloat16):
+            return fn(depth_padded).float()
+
     def forward(self, prop_hist: torch.Tensor, depth_stack: torch.Tensor, hidden: torch.Tensor):
         """
         Inputs:
@@ -290,7 +324,7 @@ class JepaEstimatorSensorSS(nn.Module):
         prop_hist_latent = self.prop_hist_encoder(prop_hist)  # (B, prop_hist_latent_dim)
 
         depth_stack = self.pad_depth(depth_stack)  # (B, num_depth_channels, depth_shape[0], depth_shape[1])
-        depth_latent = self.depth_encoder(depth_stack)  # (B, depth_latent_dim)
+        depth_latent = self._encode_depth(depth_stack)  # (B, depth_latent_dim)
 
         latent = torch.cat([prop_hist_latent, depth_latent], dim=-1)  # (B, prop_hist_latent_dim + depth_latent_dim)
 
@@ -298,7 +332,14 @@ class JepaEstimatorSensorSS(nn.Module):
 
         return pred_hidden.detach(), pred_hidden.detach()
 
-    def update(self, batch_data, lr=None):
+    def update(
+        self,
+        batch_data,
+        lr=None,
+        zero_grad: bool = True,
+        step_optimizer: bool = True,
+        loss_scale: float = 1.0,
+    ):
         """
         Inputs:
             prop_hist: (T, B, prop_hist_dim)
@@ -320,12 +361,15 @@ class JepaEstimatorSensorSS(nn.Module):
         action_hists: torch.Tensor = batch_data["action_hist"]
         hidden_states: torch.Tensor = batch_data["hidden_states"]
         dones: torch.Tensor = batch_data["dones"]
+        height_scans = batch_data.get("height_scan")
 
         prop_hists = prop_hists.detach()
         depth_stacks = depth_stacks.detach()
         action_hists = action_hists.detach()
         hidden_states = hidden_states.detach()
         dones = dones.detach()
+        if height_scans is not None:
+            height_scans = height_scans.detach()
 
         pred_hiddens = hidden_states  # (T, B, latent_pred_hidden_dim)
 
@@ -336,21 +380,22 @@ class JepaEstimatorSensorSS(nn.Module):
         T, B, _, _, _ = depth_stacks.shape
         depth_stacks = depth_stacks.flatten(0, 1)  # (T * B, num_depth_channels, raw_depth_shape[0], raw_depth_shape[1])
         depth_stacks = self.pad_depth(depth_stacks)  # (T * B, num_depth_channels, depth_shape[0], depth_shape[1])
-        depth_latents = self.depth_encoder(depth_stacks)  # (T * B, depth_latent_dim)
+        depth_latents = self._encode_depth(depth_stacks)  # (T * B, depth_latent_dim)
         depth_latents = torch.unflatten(depth_latents, 0, (T, B))  # (T, B, depth_latent_dim)
 
         # Encode action history
         action_hist_latents = self.action_hist_encoder(action_hists)  # (T, B, action_hist_latent_dim)
 
-        # Aggregate sensor latents and predict the next depth/proprio latents.
-        # action_hists[t] stores the action block after estimator state t,
-        # so predicting t -> t + 1 uses action_hists[t].
+        # Aggregate sensor latents and predict the next depth/proprio latents,
+        # plus training-only 300-pt heightmap reconstruction from pred_hidden.
         total_latent_pred_loss = torch.tensor(0.0, device=depth_latents.device)
         total_prop_latent_pred_loss = torch.tensor(0.0, device=depth_latents.device)
+        total_height_recon_loss = torch.tensor(0.0, device=depth_latents.device)
         pred_hidden = pred_hiddens[0]  # (B, latent_pred_hidden_dim)
         num_prediction_terms = 0
+        num_height_terms = 0
 
-        for t in range(T - 1):
+        for t in range(T):
             if t > 0:
                 reset_mask = dones[t - 1].squeeze(-1).bool()  # (B,)
                 if reset_mask.any():
@@ -360,43 +405,68 @@ class JepaEstimatorSensorSS(nn.Module):
                 [prop_hist_latents[t], depth_latents[t]], dim=-1
             )  # (B, prop_hist_latent_dim + depth_latent_dim)
 
-            # Update latent predictor GRU and predict next step's latent
+            # Update latent predictor GRU
             pred_hidden = self.pred_gru(latent, pred_hidden)  # (B, latent_pred_hidden_dim)
-            predictor_input = torch.cat([pred_hidden, action_hist_latents[t]], dim=-1)
-            predicted_next_latent = self.latent_predictor(predictor_input)  # (B, depth_latent_dim)
-            predicted_next_prop_latent = self.prop_latent_predictor(predictor_input)  # (B, prop_hist_latent_dim)
 
-            valid_mask = ~dones[t].squeeze(-1).bool()  # (B,)
-            if valid_mask.any():
-                total_latent_pred_loss += F.mse_loss(
-                    predicted_next_latent[valid_mask], depth_latents[t + 1][valid_mask]
-                )
-                total_prop_latent_pred_loss += F.mse_loss(
-                    predicted_next_prop_latent[valid_mask], prop_hist_latents[t + 1][valid_mask]
-                )
-                num_prediction_terms += 1
+            # Auxiliary heightmap reconstruction at exact timestamp t (backprops through pred_gru & SmallViT).
+            # Upweight pixels with >5 cm elevation contrast (>0.025 in 0.5-scaled height_scan) so small
+            # stepping stones / thin walls are not drowned out by 90% flat background (flat stays uniform 1.0).
+            if self.height_decoder is not None and height_scans is not None:
+                pred_height = self.height_decoder(pred_hidden)
+                per_pt = F.smooth_l1_loss(pred_height, height_scans[t], beta=0.02, reduction="none")
+                contrast = (height_scans[t] - height_scans[t].median(dim=-1, keepdim=True).values).abs()
+                pt_weight = 1.0 + 4.0 * (contrast > 0.025).float()
+                total_height_recon_loss += (per_pt * pt_weight).mean()
+                num_height_terms += 1
+
+            if t < T - 1:
+                predictor_input = torch.cat([pred_hidden, action_hist_latents[t]], dim=-1)
+                predicted_next_latent = self.latent_predictor(predictor_input)  # (B, depth_latent_dim)
+                predicted_next_prop_latent = self.prop_latent_predictor(predictor_input)  # (B, prop_hist_latent_dim)
+
+                valid_mask = ~dones[t].squeeze(-1).bool()  # (B,)
+                if valid_mask.any():
+                    total_latent_pred_loss += F.mse_loss(
+                        predicted_next_latent[valid_mask], depth_latents[t + 1][valid_mask]
+                    )
+                    total_prop_latent_pred_loss += F.mse_loss(
+                        predicted_next_prop_latent[valid_mask], prop_hist_latents[t + 1][valid_mask]
+                    )
+                    num_prediction_terms += 1
 
         denom = max(num_prediction_terms, 1)
         total_latent_pred_loss /= denom
         total_prop_latent_pred_loss /= denom
+        if num_height_terms > 0:
+            total_height_recon_loss /= num_height_terms
         sigreg_loss = self.sigreg_loss(depth_latents)  # (T, B, depth_latent_dim)
         prop_sigreg_loss = self.sigreg_loss(prop_hist_latents)  # (T, B, prop_hist_latent_dim)
 
-        total_loss = (total_latent_pred_loss + total_prop_latent_pred_loss
-                      + self.sigreg_coefficient * sigreg_loss + self.sigreg_coefficient * prop_sigreg_loss)
+        total_loss = (
+            total_latent_pred_loss
+            + total_prop_latent_pred_loss
+            + 0.1 * sigreg_loss
+            + 0.1 * prop_sigreg_loss
+            + self.height_recon_coef * total_height_recon_loss
+        )
 
-        self.optimizer.zero_grad()
-        total_loss.backward()
-        nn.utils.clip_grad_norm_(self.parameters(), self.max_grad_norm)
-        self.optimizer.step()
+        if zero_grad:
+            self.optimizer.zero_grad()
+        (total_loss * loss_scale).backward()
+        if step_optimizer:
+            nn.utils.clip_grad_norm_(self.parameters(), self.max_grad_norm)
+            self.optimizer.step()
 
-        return {
+        out = {
             "latent_pred_loss": total_latent_pred_loss.item(),
             "prop_latent_pred_loss": total_prop_latent_pred_loss.item(),
             "sigreg_loss": sigreg_loss.item(),
             "prop_sigreg_loss": prop_sigreg_loss.item(),
             "total_loss": total_loss.item(),
         }
+        if num_height_terms > 0:
+            out["height_recon_loss"] = total_height_recon_loss.item()
+        return out
 
     @staticmethod
     def vicreg_loss(z):

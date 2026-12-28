@@ -30,8 +30,6 @@ from isaaclab.utils import configclass
 
 from go2_parkour.assets.unitree import GO2_CFG_UNITREE
 from go2_parkour.sensor.lidar_pattern import RaySphericalSlicePatternCfg
-from go2_parkour.sensor.mid360_raycaster import Mid360RayCaster
-from go2_parkour.sensor.spherical_depth_generator import SphericalDepthGenerator
 from go2_parkour.tasks.go2_loco_events import (
     randomize_motor_zero_offset as randomize_motor_zero_offset_event,
     reset_root_state_uniform as reset_root_state_uniform_event,
@@ -160,13 +158,6 @@ class RewardCfg:
 @configclass
 class Go2LocoEnvCfg(DirectRLEnvCfg):
     ui_window_class_type: type | None = None
-    # Robot bindings can be overridden without changing the Go2 task defaults.
-    base_body_name: str = "base"
-    feet_body_names: str | list[str] = ".*foot"
-    undesired_contact_body_names: list[str] = [".*thigh", ".*calf"]
-    policy_joint_names: list[str] | None = None
-    privileged_actuator_name: str = "GO2HV"
-    randomize_actuator_gains: bool = True
     episode_length_s = 25.0
     decimation = 4
 
@@ -239,7 +230,6 @@ class Go2LocoEnvCfg(DirectRLEnvCfg):
 
     # mid360 lidar
     mid360 = RayCasterCfg(
-        class_type=Mid360RayCaster,
         prim_path="/World/envs/env_.*/Robot/base",
         offset=RayCasterCfg.OffsetCfg(pos=(0.275, 0.0, 0.148), rot=(0.0, 1.0, 0.0, 0.0)),
         drift_range=(-0.03, 0.03),
@@ -251,7 +241,6 @@ class Go2LocoEnvCfg(DirectRLEnvCfg):
     )
 
     # lidar spherical depth image
-    lidar_depth_generator_class: type = SphericalDepthGenerator
     lidar_num_stacked: int = 10
     lidar_noise_std: float = 0.005
     lidar_bottom_dropout_fraction: float = 0.05

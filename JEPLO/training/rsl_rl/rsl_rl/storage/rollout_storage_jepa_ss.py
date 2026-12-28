@@ -27,6 +27,7 @@ class RolloutStorageJepaSS:
             self.action_hist = None
             self.hidden_states = None  # GRU hidden BEFORE the forward pass
             self.dones = None
+            self.height_scan = None
 
         def clear(self):
             self.__init__()
@@ -39,6 +40,7 @@ class RolloutStorageJepaSS:
         depth_stack_shape,
         action_hist_shape,
         gru_hidden_dim,
+        height_scan_dim=0,
         device="cpu",
     ):
         self.device = device
@@ -56,6 +58,13 @@ class RolloutStorageJepaSS:
         self.gru_hidden_dim = gru_hidden_dim
         self.hidden_states = torch.zeros(num_transitions_per_env, num_envs, gru_hidden_dim, device=device)
 
+        # Optional privileged heightmap scan for training-only auxiliary reconstruction
+        self.height_scan_dim = int(height_scan_dim)
+        if self.height_scan_dim > 0:
+            self.height_scan = torch.zeros(num_transitions_per_env, num_envs, self.height_scan_dim, device=device)
+        else:
+            self.height_scan = None
+
         self.step = 0
 
     def add_transitions(self, transition: Transition):
@@ -67,41 +76,31 @@ class RolloutStorageJepaSS:
         self.action_hist[self.step].copy_(transition.action_hist)
         self.dones[self.step].copy_(transition.dones.view(-1, 1))
         self.hidden_states[self.step].copy_(transition.hidden_states)
+        if self.height_scan is not None and transition.height_scan is not None:
+            self.height_scan[self.step].copy_(transition.height_scan)
 
         self.step += 1
 
     def clear(self):
         self.step = 0
 
-    def mini_batch_generator(self, num_mini_batches, num_epochs=8):
-        """Generate mini-batches by slicing envs into contiguous chunks.
-
-        Each batch contains full time sequences for a subset of envs.
-        Hidden state continuity and done-based resets are handled in train_step.
-
-        Yields dicts with keys:
-            prop_hist:             (T, batch_envs, prop_hist_dim)
-            depth_stack:           (T, batch_envs, num_depth_channels, H, W)
-            action_hist:           (T, batch_envs, action_dim)
-            dones:                 (T, batch_envs, 1)
-            hidden_states:         (T, batch_envs, gru_hidden_dim)
-        """
+    def mini_batch_generator(self, num_mini_batches, num_epochs=1):
+        """Generate full-epoch mini-batches covering all parallel environments without dropping data."""
         T = self.step  # actual number of transitions added
-        mini_batch_size = self.num_envs // num_mini_batches
-        mini_batch_size = min(mini_batch_size, 256)
-        num_epochs = num_epochs
-        for ep in range(num_epochs):
+        mini_batch_size = max(1, self.num_envs // max(num_mini_batches, 1))
+        for _ in range(num_epochs):
             perm = torch.randperm(self.num_envs, device=self.device)
             for i in range(num_mini_batches):
-                idx = perm[i * mini_batch_size : (i + 1) * mini_batch_size]
-
-                yield {
+                start = i * mini_batch_size
+                end = self.num_envs if i == num_mini_batches - 1 else (i + 1) * mini_batch_size
+                idx = perm[start:end]
+                batch = {
                     "prop_hist": self.proprio_hist[:T, idx],
                     "depth_stack": self.depth_stack[:T, idx],
                     "action_hist": self.action_hist[:T, idx],
                     "dones": self.dones[:T, idx],
                     "hidden_states": self.hidden_states[:T, idx],
                 }
-
-                # only randomly sample a single mini-batch per epoch
-                break
+                if self.height_scan is not None:
+                    batch["height_scan"] = self.height_scan[:T, idx]
+                yield batch

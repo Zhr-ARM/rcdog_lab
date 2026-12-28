@@ -118,8 +118,6 @@ class SphericalDepthGenerator:
         """Reset buffers for given environments."""
         self.hist_scans[env_ids] = 1.0
         self._aggregated[env_ids] = 1.0
-        self._cage_mask[env_ids] = False
-        self._occlusion_perlin_z[env_ids] = 0.0
 
     def set_occlusion_level(self, env_ids: torch.Tensor, levels: torch.Tensor) -> None:
         """Update per-env occlusion levels."""

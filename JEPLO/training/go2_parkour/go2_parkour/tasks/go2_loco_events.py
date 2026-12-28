@@ -43,17 +43,16 @@ def reset_root_state_uniform(
     """Apply RobotLab's root reset distribution around this task's spawn anchors."""
 
     root_states = env._robot.data.default_root_state[env_ids].clone()
-    spawn_height = root_states[:, 2].clone()
 
     # Preserve the existing terrain/command spawn semantics: waypoint terrains
     # start at their first waypoint, while direct-command terrains start at the
     # subterrain origin.
     root_states[:, :2] = env._env_goals[env_ids, 0, :2]
-    root_states[:, 2] = env._env_goals[env_ids, 0, 2] + spawn_height
+    root_states[:, 2] = env._env_goals[env_ids, 0, 2] + 0.4
     direct_resets = env._direct_command_terrain_mask[env_ids]
     direct_env_ids = env_ids[direct_resets]
     root_states[direct_resets, :2] = env._terrain.env_origins[direct_env_ids, :2]
-    root_states[direct_resets, 2] = env._terrain.env_origins[direct_env_ids, 2] + spawn_height[direct_resets]
+    root_states[direct_resets, 2] = env._terrain.env_origins[direct_env_ids, 2] + 0.4
 
     pose_ranges = torch.tensor(
         [pose_range.get(key, (0.0, 0.0)) for key in ("x", "y", "z", "roll", "pitch", "yaw")],

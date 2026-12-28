@@ -39,9 +39,6 @@ class ActorCriticTeacher(ActorCritic):
         critic_hidden_dims=[256, 256, 256],
         activation="elu",
         init_noise_std=1.0,
-        noise_std_type="scalar",
-        actor_obs_normalization=False,
-        critic_obs_normalization=False,
         **kwargs,
     ):
         if kwargs:
@@ -49,10 +46,7 @@ class ActorCriticTeacher(ActorCritic):
                 "ActorCriticTeacher.__init__ got unexpected arguments, which will be ignored: " + str(kwargs.keys()),
             )
 
-        if actor_obs_normalization or critic_obs_normalization:
-            raise ValueError("CTS uses separately scaled observation blocks; actor/critic observation normalization is unsupported")
-        activation_name = activation
-        activation = resolve_nn_activation(activation_name)
+        activation = resolve_nn_activation("elu")
 
         self.obs_proprio_range = env_cfg.obs_curr_proprio_range
         self.obs_proprio_hist_range = env_cfg.obs_proprio_hist_range
@@ -83,9 +77,8 @@ class ActorCriticTeacher(ActorCritic):
             num_actions=num_actions,
             actor_hidden_dims=actor_hidden_dims,
             critic_hidden_dims=critic_hidden_dims,
-            activation=activation_name,
+            activation="elu",
             init_noise_std=init_noise_std,
-            noise_std_type=noise_std_type,
         )
 
         self.proprio_hist_encoder = nn.Sequential(

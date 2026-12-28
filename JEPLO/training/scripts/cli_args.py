@@ -27,7 +27,7 @@ def add_rsl_rl_args(parser: argparse.ArgumentParser):
     )
     arg_group.add_argument("--run_name", type=str, default=None, help="Run name suffix to the log directory.")
     # -- load arguments
-    arg_group.add_argument("--resume", action="store_true", default=None, help="Override configuration to resume from a checkpoint.")
+    arg_group.add_argument("--resume", action="store_true", help="Whether to resume from a checkpoint.")
     arg_group.add_argument("--load_run", type=str, default=None, help="Name of the run folder to resume from.")
     arg_group.add_argument("--checkpoint", type=str, default=None, help="Checkpoint file to resume from.")
     # -- logger arguments
@@ -68,8 +68,6 @@ def update_rsl_rl_cfg(agent_cfg: RslRlOnPolicyRunnerCfg, args_cli: argparse.Name
         The updated configuration for RSL-RL agent based on inputs.
     """
     # override the default configuration with CLI arguments
-    if args_cli.experiment_name is not None:
-        agent_cfg.experiment_name = args_cli.experiment_name
     if hasattr(args_cli, "seed") and args_cli.seed is not None:
         # randomly sample a seed if seed = -1
         if args_cli.seed == -1:

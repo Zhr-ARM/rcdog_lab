@@ -41,6 +41,8 @@ class TeacherCTS:
         use_clipped_value_loss=True,
         schedule="fixed",
         desired_kl=0.01,
+        min_learning_rate=1e-5,
+        distill_all_envs=False,
         student_env_ratio=0.25,
         warmup_iters=(0, 0),
         normalize_advantage_per_mini_batch=False,
@@ -87,6 +89,10 @@ class TeacherCTS:
         self.desired_kl = desired_kl
         self.schedule = schedule
         self.learning_rate = learning_rate
+        self.min_learning_rate = float(min_learning_rate)
+        self.distill_all_envs = bool(distill_all_envs)
+        self.lr_cap = None
+        self.reference = None  # 只在启用平地迁移时使用
         self.normalize_advantage_per_mini_batch = normalize_advantage_per_mini_batch
 
         self.num_envs = num_envs
@@ -210,12 +216,7 @@ class TeacherCTS:
 
         teacher_samples = self.teacher_num_envs * self.storage.num_transitions_per_env // self.num_mini_batches
         student_samples = self.student_num_envs * self.storage.num_transitions_per_env // self.num_mini_batches
-        # The storage generator reuses the same permutation across epochs. Keep
-        # one epoch of tensors and repeat references, rather than retaining an
-        # identical GPU copy for every PPO epoch. Both optimization passes still
-        # see the same batches in the same order as before.
-        data = list(self.storage.mini_batch_generator(self.num_mini_batches, 1))
-        data *= self.num_learning_epochs
+        data = list(self.storage.mini_batch_generator(self.num_mini_batches, self.num_learning_epochs))
 
         for (
             obs_batch,
@@ -286,6 +287,8 @@ class TeacherCTS:
 
             loss = surrogate_loss + self.value_loss_coef * value_loss - self.entropy_coef * entropy_batch.mean()
 
+            if self.reference is not None:
+                loss = loss + self.reference.loss(self.policy, encoder=False)
             self.optimizer.zero_grad()
             loss.backward()
             if self.is_multi_gpu:
@@ -303,28 +306,30 @@ class TeacherCTS:
                 high_feature_batch,
                 *_,
             ) in data:
-                # Teacher rollouts expose successful states beyond the student's current curriculum.
-                student_latent = self.policy.encode_student_latent(obs_batch, high_feature_batch)
+                if self.distill_all_envs or self.student_surrogate_weight < 1.0 or student_samples == 0:
+                    student_obs = obs_batch
+                    student_high_features = high_feature_batch
+                else:
+                    student_obs = obs_batch[teacher_samples:]
+                    student_high_features = high_feature_batch[teacher_samples:]
+                student_latent = self.policy.encode_student_latent(student_obs, student_high_features)
                 with torch.no_grad():
-                    teacher_latent = self.policy.encode_teacher_latent(obs_batch).detach()
+                    teacher_latent = self.policy.encode_teacher_latent(student_obs).detach()
                 student_chunks = torch.split(student_latent, self.policy.teacher_latent_dims, dim=-1)
                 teacher_chunks = torch.split(teacher_latent, self.policy.teacher_latent_dims, dim=-1)
-                head_losses = []
-                for teacher_chunk, student_chunk in zip(teacher_chunks, student_chunks):
-                    squared_error = (teacher_chunk - student_chunk).pow(2)
-                    if student_samples > 0:
-                        # Give teacher and student rollouts equal weight, independent of sample counts.
-                        head_loss = 0.5 * (
-                            squared_error[:teacher_samples].mean() + squared_error[teacher_samples:].mean()
-                        )
-                    else:
-                        head_loss = squared_error.mean()
-                    head_losses.append(head_loss)
+                head_losses = [
+                    (teacher_chunk - student_chunk).pow(2).mean()
+                    for teacher_chunk, student_chunk in zip(teacher_chunks, student_chunks)
+                ]
                 student_encoder_loss = torch.stack(head_losses).mean()
                 loss = self.student_encoder_loss_coef * student_encoder_loss
 
                 self.optimizer_student_encoder.zero_grad()
-                loss.backward()
+                if self.reference is not None:
+                    loss = loss + self.reference.loss(self.policy, encoder=True)
+                    loss.backward(inputs=list(self.policy.student_encoder_parameters()))
+                else:
+                    loss.backward()
                 if self.is_multi_gpu:
                     self.reduce_parameters(self.policy.student_encoder_parameters())
                 nn.utils.clip_grad_norm_(self.policy.student_encoder_parameters(), self.max_grad_norm)
@@ -390,7 +395,7 @@ class TeacherCTS:
 
             if self.gpu_global_rank == 0:
                 if kl_mean > self.desired_kl * 2.0:
-                    self.learning_rate = max(1e-5, self.learning_rate / 1.5)
+                    self.learning_rate = max(self.min_learning_rate, self.learning_rate / 1.5)
                 elif kl_mean < self.desired_kl / 2.0 and kl_mean > 0.0:
                     self.learning_rate = min(1e-2, self.learning_rate * 1.5)
 
@@ -399,6 +404,10 @@ class TeacherCTS:
                 torch.distributed.broadcast(lr_tensor, src=0)
                 self.learning_rate = lr_tensor.item()
 
+            if self.lr_cap is not None:
+                self.learning_rate = min(self.learning_rate, self.lr_cap)
+            else:
+                self.learning_rate = max(self.learning_rate, self.min_learning_rate)
             for param_group in self.optimizer.param_groups:
                 param_group["lr"] = self.learning_rate
 

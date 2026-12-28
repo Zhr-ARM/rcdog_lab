@@ -18,7 +18,6 @@ from __future__ import annotations
 
 import copy
 import math
-from typing import TYPE_CHECKING
 
 import gymnasium as gym
 import isaaclab.sim as sim_utils
@@ -33,12 +32,13 @@ from isaaclab.markers import VisualizationMarkers
 from isaaclab.markers.config import GREEN_ARROW_X_MARKER_CFG, RAY_CASTER_MARKER_CFG, RED_ARROW_X_MARKER_CFG
 from isaaclab.sensors import ContactSensor, RayCaster
 
+from go2_parkour.sensor.mid360_raycaster import Mid360RayCaster
+from go2_parkour.sensor.spherical_depth_generator import SphericalDepthGenerator
 from go2_parkour.tasks.command_curriculum import (
     direct_command_curriculum_moves,
     update_direct_command_max_distance,
 )
-if TYPE_CHECKING:
-    from go2_parkour.tasks.go2_loco_env_cfg import Go2LocoEnvCfg
+from go2_parkour.tasks.go2_loco_env_cfg import Go2LocoEnvCfg
 from go2_parkour.tasks.go2_loco_rewards import (
     action_smoothness_l2,
     base_height,
@@ -81,10 +81,9 @@ class Go2LocoEnv(DirectRLEnv):
     def __init__(self, cfg: Go2LocoEnvCfg, render_mode: str | None = None, **kwargs):
         super().__init__(cfg, render_mode, **kwargs)
 
-        expected_joint_names = self.cfg.policy_joint_names or POLICY_JOINT_NAMES
-        assert self._robot.joint_names == expected_joint_names, (
+        assert self._robot.joint_names == POLICY_JOINT_NAMES, (
             "Robot joint order does not match the policy joint order."
-            f"\nExpected: {expected_joint_names}"
+            f"\nExpected: {POLICY_JOINT_NAMES}"
             f"\nActual:   {self._robot.joint_names}"
         )
 
@@ -92,7 +91,7 @@ class Go2LocoEnv(DirectRLEnv):
 
         # Startup events have already randomized these quantities. Preserve the
         # existing privileged fields as truthful summaries of the applied values.
-        base_body_ids, _ = self._robot.find_bodies(self.cfg.base_body_name)
+        base_body_ids, _ = self._robot.find_bodies("base")
         base_body_id = base_body_ids[0]
         masses = self._robot.root_physx_view.get_masses()
         default_base_mass = self._robot.data.default_mass[:, base_body_id : base_body_id + 1].to(masses.device)
@@ -119,12 +118,10 @@ class Go2LocoEnv(DirectRLEnv):
         self._terminal_obs = torch.zeros(self.num_envs, self.cfg.observation_space, device=self.device)
 
         # body orders of self._contact_sensor and self._robot are different.
-        self._base_id_cs, _ = self._contact_sensor.find_bodies([self.cfg.base_body_name])
-        self._feet_ids_cs, _ = self._contact_sensor.find_bodies(self.cfg.feet_body_names, preserve_order=True)
-        self._undesired_contact_body_ids_cs, _ = self._contact_sensor.find_bodies(
-            self.cfg.undesired_contact_body_names
-        )
-        self._feet_ids_bd, _ = self._robot.find_bodies(self.cfg.feet_body_names, preserve_order=True)
+        self._base_id_cs, _ = self._contact_sensor.find_bodies(["base"])
+        self._feet_ids_cs, _ = self._contact_sensor.find_bodies(".*foot")
+        self._undesired_contact_body_ids_cs, _ = self._contact_sensor.find_bodies([".*thigh", ".*calf"])
+        self._feet_ids_bd, _ = self._robot.find_bodies(".*foot")
         self._hip_ids_jt, _ = self._robot.find_joints(".*hip.*")
         self._thigh_calf_ids_jt, _ = self._robot.find_joints(".*(thigh|calf).*")
 
@@ -210,7 +207,7 @@ class Go2LocoEnv(DirectRLEnv):
         self._setup_rewards()
 
         self._occlusion_level = math_utils.sample_uniform(0.0, 0.4, self.num_envs, device=self.device)
-        self._spherical_depth_gen = self.cfg.lidar_depth_generator_class(
+        self._spherical_depth_gen = SphericalDepthGenerator(
             scanner=self._mid360,
             robot=self._robot,
             num_envs=self.num_envs,
@@ -222,16 +219,13 @@ class Go2LocoEnv(DirectRLEnv):
             occlusion_level=self._occlusion_level,
         )
 
-        # 1 is the normalized maximum-range / missing-return value used by the
-        # depth generator. Zero would create a fictitious obstacle at startup.
-        self._depth_buffer = torch.ones(
+        self._depth_buffer = torch.zeros(
             self.num_envs,
             self.cfg.num_depth_stack + self.cfg.depth_delay,
             self.cfg.mid360.pattern_cfg.vertical_num_rays,
             self.cfg.mid360.pattern_cfg.horizontal_num_rays,
             device=self.device,
         )
-        self._depth_last_update_step = -1
 
         self._height_map_shape = (
             int(
@@ -392,7 +386,7 @@ class Go2LocoEnv(DirectRLEnv):
         self._height_scanner_small = RayCaster(self.cfg.height_scanner_small)
         self.scene.sensors["height_scanner_small"] = self._height_scanner_small
 
-        self._mid360 = self.cfg.mid360.class_type(self.cfg.mid360)
+        self._mid360 = Mid360RayCaster(self.cfg.mid360)
         self.scene.sensors["mid360"] = self._mid360
 
         self._height_scan_shape = (
@@ -574,24 +568,6 @@ class Go2LocoEnv(DirectRLEnv):
     def get_terminal_observations(self):
         return self._terminal_obs
 
-    def _update_depth_observations(self):
-        """Advance depth state at most once per environment step."""
-        step = int(self.common_step_counter)
-        if step == self._depth_last_update_step:
-            return
-        self._spherical_depth_gen.update(step)
-        if step % self.cfg.depth_update_freq == 0:
-            depth_image = self._spherical_depth_gen.get_depth_image()
-            self._depth_buffer = torch.cat([self._depth_buffer[:, 1:], depth_image[:, None]], dim=1)
-        self._depth_last_update_step = step
-
-    def _reset_depth_observations(self, env_ids):
-        """Discard old-episode depth, preserving other environments and cadence."""
-        self._depth_buffer[env_ids] = 1.0
-        self._spherical_depth_gen.reset(env_ids)
-        # Do not rewind the shared step guard: a partial reset must not enqueue
-        # another frame for every other environment at the same global tick.
-
     def _get_observations(self, pure: bool = False) -> dict:
         # feet contact indicators
         feet_contact = torch.norm(self._contact_sensor.data.net_forces_w[:, self._feet_ids_cs, :], dim=-1) > 0.1
@@ -615,10 +591,11 @@ class Go2LocoEnv(DirectRLEnv):
         if not pure:
             self._foot_clearance = (foot_pos_w[:, :, 2] - terrain_z).clamp(min=0.0)  # (num_envs, 4)
 
-        # Terminal-observation reads must not consume a depth frame, modify
-        # history, or resample sensor noise/occlusion for the regular read.
-        if not pure:
-            self._update_depth_observations()
+        # update lidar spherical depth buffer
+        self._spherical_depth_gen.update(self.common_step_counter)
+        if self.common_step_counter % self.cfg.depth_update_freq == 0:
+            depth_image = self._spherical_depth_gen.get_depth_image()  # (N, V, H) in [0, 1]
+            self._depth_buffer = torch.cat([self._depth_buffer[:, 1:, :, :], depth_image[:, None, :, :]], dim=1)
 
         if (
             not pure
@@ -655,9 +632,7 @@ class Go2LocoEnv(DirectRLEnv):
             ],
             dim=0,
         )
-        noisy_prorpio_buf = proprio_buf
-        if not pure:
-            noisy_prorpio_buf = proprio_buf + (torch.rand_like(proprio_buf) * 2.0 - 1.0) * noise_buf.to(self.device)
+        noisy_prorpio_buf = proprio_buf + (torch.rand_like(proprio_buf) * 2.0 - 1.0) * noise_buf.to(self.device)
 
         obs_buffer = torch.cat([noisy_prorpio_buf[:, None, :], self._obs_buffer[:, :-1, :]], dim=1)
         if not pure:
@@ -677,8 +652,8 @@ class Go2LocoEnv(DirectRLEnv):
                 terrain_flat_one_hot,  # 2
                 contact_forces * 0.01,  # 19
                 self._robot.data.applied_torque * 0.01,  # 12
-                self._robot.actuators[self.cfg.privileged_actuator_name].stiffness[:, 0:1] * 0.01,  # 1
-                self._robot.actuators[self.cfg.privileged_actuator_name].damping[:, 0:1] * 0.25,  # 1
+                self._robot.actuators["GO2HV"].stiffness[:, 0:1] * 0.01,  # 1
+                self._robot.actuators["GO2HV"].damping[:, 0:1] * 0.25,  # 1
                 self._physics_parameters,  # 3
                 self._delta_masses * 0.2,  # 1
                 # noise-free current proprioception for the critic only
@@ -887,10 +862,9 @@ class Go2LocoEnv(DirectRLEnv):
         self._update_reward_weights()
 
         self._obs_buffer[env_ids, ...] = 0.0
-        self._reset_depth_observations(env_ids)
 
         # update terrain curriculum
-        if not self._first_reset and self.cfg.terrain.terrain_generator.curriculum:
+        if not self._first_reset:
             # compute curriculum level changes
             num_goals = self._terrain.terrain_generator_class.num_goals
             goals_covered = self._env_next_goals_idx[env_mask]
@@ -941,26 +915,25 @@ class Go2LocoEnv(DirectRLEnv):
 
         # Gradually shift the gain distribution from (25.0, 0.5) with a
         # [0.9, 1.1] scale to (30.0, 1.0) with a [0.7, 1.3] scale.
-        if self.cfg.randomize_actuator_gains:
-            training_iteration = self.common_step_counter // 24
-            gain_curriculum_progress = min(max((training_iteration - 5000) / 5000, 0.0), 1.0)
-            if self.cfg.is_play_env:
-                gain_curriculum_progress = 1.0
-            stiffness_center = 25.0 + 5.0 * gain_curriculum_progress
-            damping_center = 0.5 + 0.5 * gain_curriculum_progress
-            gain_half_range = 0.1 + 0.2 * gain_curriculum_progress
-            gain_scale_min = 1.0 - gain_half_range
-            gain_scale_width = 2.0 * gain_half_range
+        training_iteration = self.common_step_counter // 24
+        gain_curriculum_progress = min(max((training_iteration - 5000) / 5000, 0.0), 1.0)
+        if self.cfg.is_play_env:
+            gain_curriculum_progress = 1.0
+        stiffness_center = 25.0 + 5.0 * gain_curriculum_progress
+        damping_center = 0.5 + 0.5 * gain_curriculum_progress
+        gain_half_range = 0.1 + 0.2 * gain_curriculum_progress
+        gain_scale_min = 1.0 - gain_half_range
+        gain_scale_width = 2.0 * gain_half_range
 
-            for actuator in self._robot.actuators.values():
-                stiffness = actuator.stiffness[env_ids, :]
-                damping = actuator.damping[env_ids, :]
-                actuator.stiffness[env_ids, :] = stiffness_center * (
-                    torch.rand_like(stiffness) * gain_scale_width + gain_scale_min
-                )
-                actuator.damping[env_ids, :] = damping_center * (
-                    torch.rand_like(damping) * gain_scale_width + gain_scale_min
-                )
+        for actuator in self._robot.actuators.values():
+            stiffness = actuator.stiffness[env_ids, :]
+            damping = actuator.damping[env_ids, :]
+            actuator.stiffness[env_ids, :] = stiffness_center * (
+                torch.rand_like(stiffness) * gain_scale_width + gain_scale_min
+            )
+            actuator.damping[env_ids, :] = damping_center * (
+                torch.rand_like(damping) * gain_scale_width + gain_scale_min
+            )
 
         # reset actions
         self._actions[env_ids] = 0.0
@@ -1012,7 +985,7 @@ class Go2LocoEnv(DirectRLEnv):
     def _reset_goals(self, masks: torch.Tensor | None = None):
         if masks is None:
             masks = torch.ones(self.num_envs, dtype=torch.bool, device=self.device)
-        masks = masks.reshape(-1)
+        masks = masks.squeeze()
 
         num_resets = torch.count_nonzero(masks).item()
         if num_resets == 0:
@@ -1028,7 +1001,7 @@ class Go2LocoEnv(DirectRLEnv):
         computed by terrain generation (e.g., bounded by stair width for stairs, or by a
         config param for boxes). Flat terrains have zero shift ranges.
         """
-        masks = masks.reshape(-1)
+        masks = masks.squeeze()
         env_ids = masks.nonzero(as_tuple=False).flatten()
         if len(env_ids) == 0:
             return
@@ -1060,7 +1033,7 @@ class Go2LocoEnv(DirectRLEnv):
 
         if masks is None:
             masks = torch.ones(self.num_envs, dtype=torch.bool, device=self.device)
-        masks = masks.reshape(-1)
+        masks = masks.squeeze()
 
         num_resets = torch.count_nonzero(masks).item()
         if num_resets == 0:
